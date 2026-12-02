@@ -167,6 +167,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 SettingsScreen(
                     onOpenCategories = { navController.navigate(Categories) },
                     onOpenRecurring = { navController.navigate(Recurring) },
+                    onMessage = { message -> scope.launch { snackbar.showSnackbar(message) } },
                 )
             }
             composable<Categories> { CategoriesScreen(onBack = back) }
