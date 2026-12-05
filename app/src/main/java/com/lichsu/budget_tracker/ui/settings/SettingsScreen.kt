@@ -1,12 +1,17 @@
 package com.lichsu.budget_tracker.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,13 +32,26 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.lichsu.budget_tracker.R
+import com.lichsu.budget_tracker.data.backup.CsvExportResult
+import com.lichsu.budget_tracker.data.backup.ExportRange
+import java.time.YearMonth
+import kotlinx.coroutines.launch
 
 /** Một dòng trong Cài đặt. onClick = null nghĩa là chức năng chưa làm: dòng mờ, bấm không được. */
 private data class SettingsEntry(
@@ -43,17 +61,75 @@ private data class SettingsEntry(
     val onClick: (() -> Unit)?,
 )
 
-/** Màn 6 (SPEC §4): danh sách lối vào các chức năng quản lý và dữ liệu. */
+/**
+ * Màn 6 (SPEC §4): danh sách lối vào các chức năng quản lý và dữ liệu.
+ * [onMessage] hiện Snackbar của AppNavHost: Snackbar đó nằm trên thanh tab nổi, không bị che.
+ */
 @Composable
-fun SettingsScreen(onOpenCategories: () -> Unit, onOpenRecurring: () -> Unit) {
-    // Xuất CSV (F07), Sao lưu/Khôi phục (F08), Giao diện (F10), dữ liệu mẫu, xóa dữ liệu: các buổi sau.
+fun SettingsScreen(
+    onOpenCategories: () -> Unit,
+    onOpenRecurring: () -> Unit,
+    onMessage: (String) -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
+    val resources by rememberUpdatedState(LocalResources.current)
+    val scope = rememberCoroutineScope()
+    var showExportDialog by rememberSaveable { mutableStateOf(false) }
+    // Khoảng đã chọn, chờ hộp chọn tệp trả về. Dùng rememberSaveable vì khi hộp chọn tệp (một Activity khác)
+    // đang mở, hệ thống có thể hủy Activity của app; lúc quay lại vẫn phải biết người dùng chọn tháng nào.
+    var pendingExport by rememberSaveable { mutableStateOf<ExportRange?>(null) }
+
+    // Storage Access Framework: hệ thống hiện hộp chọn nơi lưu, app nhận lại một Uri có quyền ghi,
+    // không cần xin quyền WRITE_EXTERNAL_STORAGE.
+    val createCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        val range = pendingExport
+        pendingExport = null
+        // uri == null: người dùng bấm quay lại trong hộp chọn tệp → không làm gì, không báo lỗi (SPEC §7).
+        if (uri == null || range == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val message = when (val result = viewModel.exportCsv(uri, range)) {
+                is CsvExportResult.Success -> resources.getString(R.string.tv1_export_done, result.count)
+                CsvExportResult.Failed -> resources.getString(R.string.tv1_export_failed)
+            }
+            onMessage(message)
+        }
+    }
+
+    fun startExport(range: ExportRange) {
+        showExportDialog = false
+        scope.launch {
+            if (viewModel.countForExport(range) > 0) {
+                pendingExport = range
+                createCsv.launch(range.fileName)
+            } else {
+                val month = range.month
+                onMessage(
+                    if (month == null) resources.getString(R.string.tv1_export_empty_all)
+                    else resources.getString(R.string.tv1_export_empty_month, month.monthValue, month.year),
+                )
+            }
+        }
+    }
+
+    if (showExportDialog) {
+        // remember trong nhánh if: mỗi lần mở hộp thoại lấy lại tháng hiện tại.
+        ExportCsvDialog(
+            month = remember { YearMonth.now() },
+            onConfirm = ::startExport,
+            onDismiss = { showExportDialog = false },
+        )
+    }
+
+    // Sao lưu/Khôi phục (F08), Giao diện (F10), dữ liệu mẫu, xóa dữ liệu: các buổi sau.
     val groups = listOf(
         R.string.tv1_settings_group_manage to listOf(
             SettingsEntry(Icons.Default.Category, R.string.tv1_categories, R.string.tv1_settings_categories_detail, onOpenCategories),
             SettingsEntry(Icons.Default.Repeat, R.string.tv1_settings_recurring, R.string.tv1_settings_recurring_detail, onOpenRecurring),
         ),
         R.string.tv1_settings_group_data to listOf(
-            SettingsEntry(Icons.Default.TableChart, R.string.tv1_settings_export_csv, R.string.tv1_settings_export_csv_detail, null),
+            SettingsEntry(Icons.Default.TableChart, R.string.tv1_settings_export_csv, R.string.tv1_settings_export_csv_detail) {
+                showExportDialog = true
+            },
             SettingsEntry(Icons.Default.Backup, R.string.tv1_settings_backup, R.string.tv1_settings_backup_detail, null),
             SettingsEntry(Icons.Default.Restore, R.string.tv1_settings_restore, R.string.tv1_settings_restore_detail, null),
             SettingsEntry(Icons.Default.AutoAwesome, R.string.tv1_settings_sample_data, R.string.tv1_settings_sample_data_detail, null),
@@ -64,9 +140,11 @@ fun SettingsScreen(onOpenCategories: () -> Unit, onOpenRecurring: () -> Unit) {
         ),
     )
 
+    // Thanh tab nổi (PR #6) vẽ đè lên đáy nội dung: chừa thêm chỗ để cuộn được dòng cuối lên trên thanh.
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 20.dp + FLOATING_BAR_CLEARANCE + bottomInset),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         groups.forEach { (header, entries) ->
@@ -124,3 +202,6 @@ private fun SettingsRow(entry: SettingsEntry) {
 
 // Mức mờ Material dùng cho thành phần bị tắt.
 private const val DISABLED_ALPHA = 0.38f
+
+// Chiều cao thanh tab nổi (68.dp) + lề trên dưới 2 × 6.dp, xem ui/navigation/FloatingBottomBar.kt.
+private val FLOATING_BAR_CLEARANCE = 80.dp

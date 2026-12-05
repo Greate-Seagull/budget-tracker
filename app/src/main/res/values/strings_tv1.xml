@@ -28,6 +28,16 @@
     <string name="tv1_settings_theme_detail">Sáng, tối hoặc theo hệ thống</string>
     <string name="tv1_coming_soon">%1$s (sắp có)</string>
 
+    <!-- Xuất CSV (F07) -->
+    <string name="tv1_export_message">Chọn giao dịch cần xuất. Tệp CSV mở được bằng Excel hoặc Google Sheets.</string>
+    <string name="tv1_export_this_month">Tháng này (%1$d/%2$d)</string>
+    <string name="tv1_export_all">Tất cả giao dịch</string>
+    <string name="tv1_export_choose_file">Chọn nơi lưu</string>
+    <string name="tv1_export_empty_month">Tháng %1$d/%2$d chưa có giao dịch nào để xuất.</string>
+    <string name="tv1_export_empty_all">Chưa có giao dịch nào để xuất.</string>
+    <string name="tv1_export_done">Đã xuất %1$d giao dịch.</string>
+    <string name="tv1_export_failed">Không ghi được tệp. Hãy thử lại.</string>
+
     <!-- Danh mục -->
     <string name="tv1_categories">Danh mục</string>
     <string name="tv1_categories_empty">Chưa có danh mục nào</string>

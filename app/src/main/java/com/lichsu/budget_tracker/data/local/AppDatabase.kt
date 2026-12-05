@@ -3,6 +3,7 @@ package com.lichsu.budget_tracker.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.lichsu.budget_tracker.data.backup.BackupDao
 import com.lichsu.budget_tracker.data.local.dao.BudgetDao
 import com.lichsu.budget_tracker.data.local.dao.CategoryDao
 import com.lichsu.budget_tracker.data.local.dao.RecurringDao
@@ -30,4 +31,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun budgetDao(): BudgetDao
     abstract fun statsDao(): StatsDao
     abstract fun recurringDao(): RecurringDao
+    abstract fun backupDao(): BackupDao // TV1: xuất CSV (F07), sao lưu JSON (F08)
 }
