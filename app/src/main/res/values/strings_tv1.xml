@@ -38,6 +38,16 @@
     <string name="tv1_export_done">Đã xuất %1$d giao dịch.</string>
     <string name="tv1_export_failed">Không ghi được tệp. Hãy thử lại.</string>
 
+    <!-- Sao lưu, khôi phục (F08) -->
+    <string name="tv1_backup_done">Đã sao lưu %1$d giao dịch, %2$d danh mục, %3$d hạn mức.</string>
+    <string name="tv1_restore_title">Khôi phục dữ liệu?</string>
+    <string name="tv1_restore_summary">Tệp sao lưu có %1$d danh mục, %2$d giao dịch, %3$d hạn mức và %4$d giao dịch lặp lại.</string>
+    <string name="tv1_restore_warning">Toàn bộ dữ liệu hiện tại trong app sẽ bị thay thế và không lấy lại được.</string>
+    <string name="tv1_restore_done">Đã khôi phục %1$d giao dịch.</string>
+    <string name="tv1_restore_failed">Không khôi phục được. Dữ liệu hiện tại vẫn giữ nguyên.</string>
+    <string name="tv1_restore_invalid">Tệp sao lưu không hợp lệ.</string>
+    <string name="tv1_restore_unreadable">Không đọc được tệp. Hãy thử lại.</string>
+
     <!-- Danh mục -->
     <string name="tv1_categories">Danh mục</string>
     <string name="tv1_categories_empty">Chưa có danh mục nào</string>
