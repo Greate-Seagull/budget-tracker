@@ -1,0 +1,401 @@
+{
+    "version": 1,
+    "categories": [
+        {
+            "id": 1,
+            "name": "Ăn uống",
+            "type": "EXPENSE",
+            "colorHex": "#008B8B",
+            "iconKey": "food",
+            "isDefault": false
+        },
+        {
+            "id": 2,
+            "name": "Di chuyển",
+            "type": "EXPENSE",
+            "colorHex": "#5076C8",
+            "iconKey": "transport",
+            "isDefault": false
+        },
+        {
+            "id": 3,
+            "name": "Mua sắm",
+            "type": "EXPENSE",
+            "colorHex": "#A95691",
+            "iconKey": "shopping",
+            "isDefault": false
+        },
+        {
+            "id": 4,
+            "name": "Nhà ở",
+            "type": "EXPENSE",
+            "colorHex": "#CA7139",
+            "iconKey": "home",
+            "isDefault": false
+        },
+        {
+            "id": 5,
+            "name": "Giải trí",
+            "type": "EXPENSE",
+            "colorHex": "#7662B6",
+            "iconKey": "entertainment",
+            "isDefault": false
+        },
+        {
+            "id": 6,
+            "name": "Học tập",
+            "type": "EXPENSE",
+            "colorHex": "#448364",
+            "iconKey": "education",
+            "isDefault": false
+        },
+        {
+            "id": 7,
+            "name": "Sức khỏe",
+            "type": "EXPENSE",
+            "colorHex": "#C85863",
+            "iconKey": "health",
+            "isDefault": false
+        },
+        {
+            "id": 8,
+            "name": "Khác",
+            "type": "EXPENSE",
+            "colorHex": "#67718A",
+            "iconKey": "other",
+            "isDefault": true
+        },
+        {
+            "id": 9,
+            "name": "Lương",
+            "type": "INCOME",
+            "colorHex": "#008B8B",
+            "iconKey": "salary",
+            "isDefault": false
+        },
+        {
+            "id": 10,
+            "name": "Thưởng",
+            "type": "INCOME",
+            "colorHex": "#7662B6",
+            "iconKey": "bonus",
+            "isDefault": false
+        },
+        {
+            "id": 11,
+            "name": "Trợ cấp",
+            "type": "INCOME",
+            "colorHex": "#5076C8",
+            "iconKey": "allowance",
+            "isDefault": false
+        },
+        {
+            "id": 12,
+            "name": "Khác",
+            "type": "INCOME",
+            "colorHex": "#67718A",
+            "iconKey": "other",
+            "isDefault": true
+        },
+        {
+            "id": 13,
+            "name": "Cà phê",
+            "type": "EXPENSE",
+            "colorHex": "#B08A2E",
+            "iconKey": "coffee",
+            "isDefault": false
+        }
+    ],
+    "transactions": [
+        {
+            "id": 1,
+            "type": "INCOME",
+            "amount": 8500000,
+            "categoryId": 9,
+            "date": "2026-11-01",
+            "note": "Lương làm thêm tháng 10",
+            "createdAt": 1793534400000
+        },
+        {
+            "id": 2,
+            "type": "INCOME",
+            "amount": 3000000,
+            "categoryId": 11,
+            "date": "2026-11-01",
+            "note": "Gia đình gửi",
+            "createdAt": 1793534400001
+        },
+        {
+            "id": 3,
+            "type": "EXPENSE",
+            "amount": 2200000,
+            "categoryId": 4,
+            "date": "2026-11-02",
+            "note": "Tiền phòng",
+            "createdAt": 1793620800002
+        },
+        {
+            "id": 4,
+            "type": "EXPENSE",
+            "amount": 45000,
+            "categoryId": 1,
+            "date": "2026-11-03",
+            "note": "Phở bò",
+            "createdAt": 1793707200003
+        },
+        {
+            "id": 5,
+            "type": "EXPENSE",
+            "amount": 80000,
+            "categoryId": 2,
+            "date": "2026-11-04",
+            "note": "Đổ xăng",
+            "createdAt": 1793793600004
+        },
+        {
+            "id": 6,
+            "type": "EXPENSE",
+            "amount": 35000,
+            "categoryId": 13,
+            "date": "2026-11-06",
+            "note": "Cà phê làm bài nhóm",
+            "createdAt": 1793966400005
+        },
+        {
+            "id": 7,
+            "type": "EXPENSE",
+            "amount": 320000,
+            "categoryId": 1,
+            "date": "2026-11-08",
+            "note": "Đi chợ cuối tuần: thịt, rau, trứng",
+            "createdAt": 1794139200006
+        },
+        {
+            "id": 8,
+            "type": "EXPENSE",
+            "amount": 185000,
+            "categoryId": 6,
+            "date": "2026-11-10",
+            "note": "Giáo trình \"Lập trình di động\"",
+            "createdAt": 1794312000007
+        },
+        {
+            "id": 9,
+            "type": "EXPENSE",
+            "amount": 110000,
+            "categoryId": 5,
+            "date": "2026-11-13",
+            "note": "Vé xem phim",
+            "createdAt": 1794571200008
+        },
+        {
+            "id": 10,
+            "type": "EXPENSE",
+            "amount": 290000,
+            "categoryId": 1,
+            "date": "2026-11-15",
+            "note": "Đi chợ cuối tuần",
+            "createdAt": 1794744000009
+        },
+        {
+            "id": 11,
+            "type": "EXPENSE",
+            "amount": 150000,
+            "categoryId": 7,
+            "date": "2026-11-18",
+            "note": "Thuốc cảm",
+            "createdAt": 1795003200010
+        },
+        {
+            "id": 12,
+            "type": "EXPENSE",
+            "amount": 450000,
+            "categoryId": 3,
+            "date": "2026-11-20",
+            "note": "Áo khoác",
+            "createdAt": 1795176000011
+        },
+        {
+            "id": 13,
+            "type": "EXPENSE",
+            "amount": 380000,
+            "categoryId": 1,
+            "date": "2026-11-22",
+            "note": "Liên hoan lớp",
+            "createdAt": 1795348800012
+        },
+        {
+            "id": 14,
+            "type": "EXPENSE",
+            "amount": 120000,
+            "categoryId": 2,
+            "date": "2026-11-25",
+            "note": "Grab, gửi xe",
+            "createdAt": 1795608000013
+        },
+        {
+            "id": 15,
+            "type": "EXPENSE",
+            "amount": 100000,
+            "categoryId": 8,
+            "date": "2026-11-28",
+            "note": "Mừng sinh nhật",
+            "createdAt": 1795867200014
+        },
+        {
+            "id": 16,
+            "type": "INCOME",
+            "amount": 500000,
+            "categoryId": 10,
+            "date": "2026-11-30",
+            "note": "Thưởng dự án",
+            "createdAt": 1796040000015
+        },
+        {
+            "id": 17,
+            "type": "INCOME",
+            "amount": 8500000,
+            "categoryId": 9,
+            "date": "2026-12-01",
+            "note": "Lương làm thêm tháng 11",
+            "createdAt": 1796126400016
+        },
+        {
+            "id": 18,
+            "type": "INCOME",
+            "amount": 3000000,
+            "categoryId": 11,
+            "date": "2026-12-01",
+            "note": "Gia đình gửi",
+            "createdAt": 1796126400017
+        },
+        {
+            "id": 19,
+            "type": "EXPENSE",
+            "amount": 2200000,
+            "categoryId": 4,
+            "date": "2026-12-02",
+            "note": "Tiền phòng",
+            "createdAt": 1796212800018
+        },
+        {
+            "id": 20,
+            "type": "EXPENSE",
+            "amount": 55000,
+            "categoryId": 1,
+            "date": "2026-12-03",
+            "note": "Cơm tấm",
+            "createdAt": 1796299200019
+        },
+        {
+            "id": 21,
+            "type": "EXPENSE",
+            "amount": 42000,
+            "categoryId": 13,
+            "date": "2026-12-04",
+            "note": "",
+            "createdAt": 1796385600020
+        },
+        {
+            "id": 22,
+            "type": "EXPENSE",
+            "amount": 90000,
+            "categoryId": 2,
+            "date": "2026-12-05",
+            "note": "Đổ xăng",
+            "createdAt": 1796472000021
+        },
+        {
+            "id": 23,
+            "type": "EXPENSE",
+            "amount": 410000,
+            "categoryId": 1,
+            "date": "2026-12-06",
+            "note": "Đi chợ cuối tuần",
+            "createdAt": 1796558400022
+        },
+        {
+            "id": 24,
+            "type": "EXPENSE",
+            "amount": 260000,
+            "categoryId": 5,
+            "date": "2026-12-07",
+            "note": "Karaoke",
+            "createdAt": 1796644800023
+        },
+        {
+            "id": 25,
+            "type": "EXPENSE",
+            "amount": 780000,
+            "categoryId": 1,
+            "date": "2026-12-08",
+            "note": "Lẩu sinh nhật",
+            "createdAt": 1796731200024
+        },
+        {
+            "id": 26,
+            "type": "EXPENSE",
+            "amount": 650000,
+            "categoryId": 3,
+            "date": "2026-12-09",
+            "note": "Tai nghe",
+            "createdAt": 1796817600025
+        },
+        {
+            "id": 27,
+            "type": "INCOME",
+            "amount": 200000,
+            "categoryId": 12,
+            "date": "2026-12-10",
+            "note": "Bán sách cũ",
+            "createdAt": 1796904000026
+        },
+        {
+            "id": 28,
+            "type": "EXPENSE",
+            "amount": 58000,
+            "categoryId": 13,
+            "date": "2026-12-11",
+            "note": "Cà phê, bánh ngọt",
+            "createdAt": 1796990400027
+        }
+    ],
+    "budgets": [
+        {
+            "categoryId": 0,
+            "limitAmount": 6000000
+        },
+        {
+            "categoryId": 1,
+            "limitAmount": 1500000
+        },
+        {
+            "categoryId": 2,
+            "limitAmount": 500000
+        },
+        {
+            "categoryId": 3,
+            "limitAmount": 500000
+        }
+    ],
+    "recurringRules": [
+        {
+            "id": 1,
+            "type": "EXPENSE",
+            "amount": 2200000,
+            "categoryId": 4,
+            "note": "Tiền phòng",
+            "dayOfMonth": 2,
+            "lastGeneratedMonth": "2026-12"
+        },
+        {
+            "id": 2,
+            "type": "INCOME",
+            "amount": 3000000,
+            "categoryId": 11,
+            "note": "Gia đình gửi",
+            "dayOfMonth": 1,
+            "lastGeneratedMonth": "2026-12"
+        }
+    ]
+}

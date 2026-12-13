@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,9 +48,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lichsu.budget_tracker.R
 import com.lichsu.budget_tracker.data.backup.CsvExportResult
 import com.lichsu.budget_tracker.data.backup.ExportRange
+import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.launch
 
@@ -120,7 +123,24 @@ fun SettingsScreen(
         )
     }
 
-    // Sao lưu/Khôi phục (F08), Giao diện (F10), dữ liệu mẫu, xóa dữ liệu: các buổi sau.
+    // F08. Hai launcher chỉ chuyển Uri cho ViewModel; uri == null (người dùng hủy) thì không làm gì.
+    val createBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON_MIME)) { uri ->
+        uri?.let(viewModel::backup)
+    }
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::openBackup)
+    }
+    val pendingRestore by viewModel.pendingRestore.collectAsStateWithLifecycle()
+    pendingRestore?.let { file ->
+        RestoreBackupDialog(file = file, onConfirm = viewModel::confirmRestore, onDismiss = viewModel::cancelRestore)
+    }
+
+    val showMessage by rememberUpdatedState(onMessage)
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collect { showMessage(resources.getString(it.text, *it.args)) }
+    }
+
+    // Giao diện (F10), dữ liệu mẫu, xóa dữ liệu: các buổi sau.
     val groups = listOf(
         R.string.tv1_settings_group_manage to listOf(
             SettingsEntry(Icons.Default.Category, R.string.tv1_categories, R.string.tv1_settings_categories_detail, onOpenCategories),
@@ -130,8 +150,12 @@ fun SettingsScreen(
             SettingsEntry(Icons.Default.TableChart, R.string.tv1_settings_export_csv, R.string.tv1_settings_export_csv_detail) {
                 showExportDialog = true
             },
-            SettingsEntry(Icons.Default.Backup, R.string.tv1_settings_backup, R.string.tv1_settings_backup_detail, null),
-            SettingsEntry(Icons.Default.Restore, R.string.tv1_settings_restore, R.string.tv1_settings_restore_detail, null),
+            SettingsEntry(Icons.Default.Backup, R.string.tv1_settings_backup, R.string.tv1_settings_backup_detail) {
+                createBackup.launch("budget-backup-${LocalDate.now()}.json")
+            },
+            SettingsEntry(Icons.Default.Restore, R.string.tv1_settings_restore, R.string.tv1_settings_restore_detail) {
+                openBackup.launch(BACKUP_MIMES)
+            },
             SettingsEntry(Icons.Default.AutoAwesome, R.string.tv1_settings_sample_data, R.string.tv1_settings_sample_data_detail, null),
             SettingsEntry(Icons.Default.DeleteForever, R.string.tv1_settings_clear_data, R.string.tv1_settings_clear_data_detail, null),
         ),
@@ -199,6 +223,11 @@ private fun SettingsRow(entry: SettingsEntry) {
         if (enabled) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
     }
 }
+
+private const val JSON_MIME = "application/json"
+
+// Nhiều trình quản lý tệp không biết đuôi .json, báo nó là văn bản hoặc octet-stream; chỉ lọc JSON thì tệp bị mờ.
+private val BACKUP_MIMES = arrayOf(JSON_MIME, "text/plain", "application/octet-stream")
 
 // Mức mờ Material dùng cho thành phần bị tắt.
 private const val DISABLED_ALPHA = 0.38f

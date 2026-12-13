@@ -2,14 +2,11 @@ package com.lichsu.budget_tracker.data.backup
 
 import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
 import com.lichsu.budget_tracker.data.local.AppDatabase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
-import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 
 sealed interface CsvExportResult {
     data class Success(val count: Int) : CsvExportResult
@@ -28,24 +25,8 @@ class CsvExportRepository @Inject constructor(
 
     /** [uri] là tệp rỗng mà CreateDocument vừa tạo. Ghi trên Dispatchers.IO để không chặn luồng giao diện. */
     suspend fun export(uri: Uri, range: ExportRange): CsvExportResult = withContext(Dispatchers.IO) {
-        try {
-            val rows = dao.exportRows(range.start, range.end)
-            // "wt" = ghi và cắt bỏ nội dung cũ; chỉ "w" thì một số trình cung cấp tệp để lại phần đuôi cũ.
-            val stream = context.contentResolver.openOutputStream(uri, "wt")
-                ?: throw IOException("Không mở được $uri")
-            stream.use { CsvExporter.write(rows, it) }
-            CsvExportResult.Success(rows.size)
-        } catch (e: IOException) {
-            failed(uri, e)
-        } catch (e: SecurityException) {
-            failed(uri, e) // mất quyền ghi vào uri (ví dụ thẻ nhớ bị rút)
-        }
-    }
-
-    private fun failed(uri: Uri, e: Exception): CsvExportResult {
-        Timber.e(e, "Xuất CSV thất bại")
-        // Xóa tệp rỗng hoặc ghi dở để người dùng không tưởng là đã xuất xong; xóa không được thì thôi.
-        runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
-        return CsvExportResult.Failed
+        val rows = dao.exportRows(range.start, range.end)
+        val written = context.writeDocument(uri) { CsvExporter.write(rows, it) }
+        if (written) CsvExportResult.Success(rows.size) else CsvExportResult.Failed
     }
 }
