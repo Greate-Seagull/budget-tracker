@@ -55,7 +55,7 @@ fun RecurringScreen(viewModel: RecurringViewModel = hiltViewModel()) {
     var deleting by remember { mutableStateOf(false) }
     var deleteFailed by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val names = state.categories.associate { it.id to it.name }
+    val names = remember(state.categories) { state.categories.associate { it.id to it.name } }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -80,7 +80,7 @@ fun RecurringScreen(viewModel: RecurringViewModel = hiltViewModel()) {
                     }
                 }
             }
-            items(state.rules, key = { it.id }) { rule ->
+            items(state.rules, key = { it.id }, contentType = { "rule" }) { rule ->
                 FinanceCard {
                     Text(
                         rule.note.ifBlank {

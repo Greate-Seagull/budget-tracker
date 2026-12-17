@@ -6,6 +6,8 @@ import androidx.compose.animation.core.EaseOutSine
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -90,6 +93,8 @@ private val destinations = listOf(
     Destination(Settings, R.string.tv1_settings, Icons.Default.SettingsIcon),
 )
 
+private fun NavDestination.isTopLevel() = destinations.any { hasRoute(it.route::class) }
+
 @Composable
 fun AppNavHost(navController: NavHostController = rememberNavController()) {
     val entry by navController.currentBackStackEntryAsState()
@@ -100,10 +105,13 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     val context = LocalContext.current
     val back: () -> Unit = { navController.popBackStack() }
 
-    fun select(route: Any) = navController.navigate(route) {
-        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
+    fun select(route: Any) {
+        if (navController.currentDestination?.hasRoute(route::class) == true) return
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
     }
 
     Scaffold(
@@ -140,10 +148,22 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             navController = navController,
             startDestination = Transactions,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
-            enterTransition = { slideInHorizontally(tween(560, easing = EaseOutSine)) { it } },
-            exitTransition = { slideOutHorizontally(tween(560, easing = EaseOutSine)) { -it / PARALLAX } },
-            popEnterTransition = { slideInHorizontally(tween(500, easing = EaseIn)) { -it / PARALLAX } },
-            popExitTransition = { slideOutHorizontally(tween(500, easing = EaseIn)) { it } },
+            enterTransition = {
+                if (initialState.destination.isTopLevel() && targetState.destination.isTopLevel()) EnterTransition.None
+                else slideInHorizontally(tween(260, easing = EaseOutSine)) { it }
+            },
+            exitTransition = {
+                if (initialState.destination.isTopLevel() && targetState.destination.isTopLevel()) ExitTransition.None
+                else slideOutHorizontally(tween(260, easing = EaseOutSine)) { -it / PARALLAX }
+            },
+            popEnterTransition = {
+                if (initialState.destination.isTopLevel() && targetState.destination.isTopLevel()) EnterTransition.None
+                else slideInHorizontally(tween(240, easing = EaseIn)) { -it / PARALLAX }
+            },
+            popExitTransition = {
+                if (initialState.destination.isTopLevel() && targetState.destination.isTopLevel()) ExitTransition.None
+                else slideOutHorizontally(tween(240, easing = EaseIn)) { it }
+            },
         ) {
             composable<Home> {
                 Tv3HomeRoute(

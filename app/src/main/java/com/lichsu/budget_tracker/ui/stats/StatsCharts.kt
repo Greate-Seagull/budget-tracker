@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -33,6 +34,12 @@ internal fun CategoryPieChart(categories: List<CategoryTotal>, colors: List<Colo
     val background = MaterialTheme.colorScheme.secondary.toArgb()
     val label = stringResource(R.string.tv3_by_category)
     val totalText = MoneyFormat.vnd(total)
+    val data = remember(categories, colors, label, total) {
+        PieData(PieDataSet(categories.map { PieEntry((it.total.toDouble() / total).toFloat()) }, label).apply {
+            setColors(colors.map { it.toArgb() })
+            setDrawValues(false)
+        })
+    }
     AndroidView(
         modifier = Modifier.fillMaxWidth().height(224.dp),
         factory = { context ->
@@ -48,16 +55,11 @@ internal fun CategoryPieChart(categories: List<CategoryTotal>, colors: List<Colo
             }
         },
         update = { chart ->
-            val slices = categories.map { PieEntry((it.total.toDouble() / total).toFloat()) }
-            val dataSet = PieDataSet(slices, label).apply {
-                setColors(colors.map { it.toArgb() })
-                setDrawValues(false)
-            }
             chart.setHoleColor(background)
             chart.setCenterTextColor(foreground)
             chart.centerText = totalText
             chart.contentDescription = "$label. $totalText"
-            chart.data = PieData(dataSet)
+            if (chart.data !== data) chart.data = data
             chart.invalidate()
         },
     )
@@ -68,8 +70,15 @@ internal fun DailyBarChart(month: YearMonth, daily: List<DailyTotal>) {
     val textColor = MaterialTheme.colorScheme.onSecondary.toArgb()
     val barColor = MaterialTheme.colorScheme.primary.toArgb()
     val label = stringResource(R.string.tv3_daily_totals)
-    val dailyByDay = daily.associate { it.date.dayOfMonth to it.total }
     val daysInMonth = month.lengthOfMonth()
+    val data = remember(month, daily, label, barColor) {
+        val dailyByDay = daily.associate { it.date.dayOfMonth to it.total }
+        val entries = (1..daysInMonth).map { day -> BarEntry(day.toFloat(), (dailyByDay[day] ?: 0L).toFloat()) }
+        BarData(BarDataSet(entries, label).apply { color = barColor; setDrawValues(false) }).apply { barWidth = 0.72f }
+    }
+    val accessibilityText = remember(label, daily) { label + ". " + daily.joinToString { day ->
+        "${day.date.dayOfMonth}: ${MoneyFormat.vnd(day.total)}"
+    } }
     AndroidView(
         modifier = Modifier.fillMaxWidth().height(230.dp),
         factory = { context ->
@@ -93,19 +102,10 @@ internal fun DailyBarChart(month: YearMonth, daily: List<DailyTotal>) {
             }
         },
         update = { chart ->
-            val entries = (1..daysInMonth).map { day ->
-                BarEntry(day.toFloat(), (dailyByDay[day] ?: 0L).toFloat())
-            }
-            val dataSet = BarDataSet(entries, label).apply {
-                color = barColor
-                setDrawValues(false)
-            }
             chart.axisLeft.textColor = textColor
             chart.xAxis.textColor = textColor
-            chart.contentDescription = label + ". " + daily.joinToString { day ->
-                "${day.date.dayOfMonth}: ${MoneyFormat.vnd(day.total)}"
-            }
-            chart.data = BarData(dataSet).apply { barWidth = 0.72f }
+            chart.contentDescription = accessibilityText
+            if (chart.data !== data) chart.data = data
             chart.invalidate()
         },
     )

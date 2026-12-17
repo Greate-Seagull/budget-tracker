@@ -9,6 +9,8 @@ import com.lichsu.budget_tracker.data.local.AppDatabase
 import com.lichsu.budget_tracker.data.local.DEFAULT_CATEGORIES
 import com.lichsu.budget_tracker.data.local.MIGRATION_1_2
 import com.lichsu.budget_tracker.data.local.MIGRATION_2_3
+import com.lichsu.budget_tracker.data.local.MIGRATION_3_5
+import com.lichsu.budget_tracker.data.repository.CategoryRepository
 import com.lichsu.budget_tracker.data.local.entity.budgets.BudgetEntity
 import com.lichsu.budget_tracker.data.local.entity.recurring.RecurringRuleEntity
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionEntity
@@ -51,7 +53,7 @@ class Tv3DatabaseTest {
             val comparison = stats.observeExpenseComparison(start.minusMonths(1), start, end).first()
             assertEquals(101L, comparison.current)
             assertEquals(60L, comparison.previous)
-            db.categoryDao().delete(category)
+            CategoryRepository(db).delete(category.id)
             assertEquals(listOf(totalId), budget.observeUsage(YearMonth.from(start)).first().map { it.categoryId })
             assertEquals(101L, stats.observeCategoryTotals(TransactionType.EXPENSE, start, end).first().single().total)
         }
@@ -115,12 +117,12 @@ class Tv3DatabaseTest {
                 }).build()
             FrameworkSQLiteOpenHelperFactory().create(v1).use { it.writableDatabase }
             Room.databaseBuilder(context, AppDatabase::class.java, file)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_5)
                 .build().withOpenDatabase { db ->
                     val transaction = db.transactionDao().findById(1)
                     assertEquals(123_000L, transaction?.amount)
                     assertEquals(date, transaction?.date)
-                    assertEquals(10L, transaction?.categoryId)
+                    assertEquals(db.categoryDao().findDefault(TransactionType.EXPENSE)?.id, transaction?.categoryId)
                     val categories = db.categoryDao().observeAll().first()
                     assertEquals(12, categories.size)
                     assertTrue(categories.all { it.id > 10 })
