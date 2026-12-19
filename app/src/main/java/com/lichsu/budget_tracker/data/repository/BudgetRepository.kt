@@ -9,17 +9,18 @@ import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
 import com.lichsu.budget_tracker.domain.BudgetChecker
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.YearMonth
 
 class BudgetRepository @Inject constructor(private val db: AppDatabase) {
     private val budgets = db.budgetDao()
 
     fun observeUsage(month: YearMonth) =
-        budgets.observeUsage(month.atDay(1), month.plusMonths(1).atDay(1))
+        budgets.observeUsage(month.atDay(1), month.plusMonths(1).atDay(1)).distinctUntilChanged()
 
-    fun observeExpenseCategories() = db.categoryDao().observeAll().map { categories ->
+    fun observeExpenseCategories() = db.categoryDao().observeAll().distinctUntilChanged().map { categories ->
         categories.filter { it.type == TransactionType.EXPENSE }
-    }
+    }.distinctUntilChanged()
 
     suspend fun setLimit(categoryId: Long, limit: Long?) {
         db.withTransaction {

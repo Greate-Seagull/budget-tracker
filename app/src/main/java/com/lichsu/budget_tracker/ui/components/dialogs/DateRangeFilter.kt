@@ -1,8 +1,9 @@
 package com.lichsu.budget_tracker.ui.components.dialogs
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.FocusInteraction
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +16,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,7 +33,6 @@ import com.lichsu.budget_tracker.domain.model.DateRange
 import com.lichsu.budget_tracker.ui.components.inputs.ChoiceChip
 import com.lichsu.budget_tracker.ui.components.layout.SectionTitle
 import com.lichsu.budget_tracker.ui.components.text.NormalText
-import kotlinx.coroutines.awaitCancellation
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -137,29 +135,16 @@ private fun DateBox(
     active: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-
-    // Giả lập focus: phát Focus khi active, Unfocus khi tắt
-    LaunchedEffect(active) {
-        if (active) {
-            val focus = FocusInteraction.Focus()
-            interaction.emit(focus)
-            try {
-                awaitCancellation()
-            } finally {
-                interaction.tryEmit(FocusInteraction.Unfocus(focus))
-            }
+    // These are display-only picker triggers, not editable text fields.
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(date.format(DateBoxFormatter), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
         }
     }
-
-    OutlinedTextField(
-        value = date.format(DateBoxFormatter),
-        onValueChange = {},
-        readOnly = true,
-        singleLine = true,
-        label = { Text(label) },
-        shape = MaterialTheme.shapes.medium,
-        interactionSource = interaction,
-        modifier = modifier,
-    )
 }

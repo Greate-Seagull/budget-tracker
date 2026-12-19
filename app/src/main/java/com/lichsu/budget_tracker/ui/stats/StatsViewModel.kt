@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import java.time.YearMonth
 
 data class StatsUiState(
@@ -42,9 +44,10 @@ class StatsViewModel @Inject constructor(
         val start = month.atDay(1)
         val end = month.plusMonths(1).atDay(1)
         combine(
-            dao.observeCategoryTotals(type, start, end),
-            dao.observeDailyTotals(type, start, end),
-            dao.observeExpenseComparison(month.minusMonths(1).atDay(1), start, end),
+            dao.observeCategoryTotals(type, start, end).distinctUntilChanged(),
+            dao.observeDailyTotals(type, start, end).distinctUntilChanged(),
+            if (type == TransactionType.EXPENSE) dao.observeExpenseComparison(month.minusMonths(1).atDay(1), start, end).distinctUntilChanged()
+            else flowOf(MonthlyExpenseTotals(0, 0)),
         ) { categories, daily, comparison ->
             StatsUiState(month, type, categories, daily, comparison, loaded = true)
         }

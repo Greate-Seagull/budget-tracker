@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.shareIn
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.abs
@@ -48,12 +49,15 @@ class TransactionsViewModel @Inject constructor(
 
     private val normalizedQuery: Flow<String> =
         _query
-            .debounce(250.milliseconds)
+            .debounce { if (it.isBlank()) 0.milliseconds else 250.milliseconds }
             .map { it.toSearchQuery() }
             .distinctUntilChanged()
 
-    private val allTransactions: Flow<List<TransactionUi>> =
-        repository.observeAll().map { list -> list.map { it.toUi() } }
+    private val allTransactions = repository.observeAll()
+        .distinctUntilChanged()
+        .map { list -> list.map { it.toUi() } }
+        .flowOn(Dispatchers.Default)
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
     private val items: Flow<List<TransactionListItem>> =
         combine(allTransactions, normalizedQuery, filter) { txs, q, f ->
@@ -62,8 +66,9 @@ class TransactionsViewModel @Inject constructor(
 
     private val categories: Flow<List<CategoryUi>> =
         catRepo.observeAll()
-            .map { list -> list.map { it.toUi() } }
             .distinctUntilChanged()
+            .map { list -> list.map { it.toUi() } }
+            .flowOn(Dispatchers.Default)
 
     private val amounts =
         allTransactions
