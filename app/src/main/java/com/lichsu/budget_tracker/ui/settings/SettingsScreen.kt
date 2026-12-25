@@ -42,7 +42,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -56,12 +55,12 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.launch
 
-/** Một dòng trong Cài đặt. onClick = null nghĩa là chức năng chưa làm: dòng mờ, bấm không được. */
+/** Một dòng trong Cài đặt. */
 private data class SettingsEntry(
     val icon: ImageVector,
     @param:StringRes val title: Int,
     @param:StringRes val detail: Int,
-    val onClick: (() -> Unit)?,
+    val onClick: () -> Unit,
 )
 
 /**
@@ -117,7 +116,7 @@ fun SettingsScreen(
     if (showExportDialog) {
         // remember trong nhánh if: mỗi lần mở hộp thoại lấy lại tháng hiện tại.
         ExportCsvDialog(
-            month = remember { YearMonth.now() },
+            currentMonth = remember { YearMonth.now() },
             onConfirm = ::startExport,
             onDismiss = { showExportDialog = false },
         )
@@ -154,7 +153,28 @@ fun SettingsScreen(
         )
     }
 
-    // Dữ liệu mẫu, xóa dữ liệu: buổi sau.
+    // Nạp dữ liệu mẫu và xóa toàn bộ dữ liệu: đều thay hết dữ liệu hiện tại nên phải hỏi trước.
+    var showSampleDialog by rememberSaveable { mutableStateOf(false) }
+    if (showSampleDialog) {
+        LoadSampleDialog(
+            onConfirm = {
+                showSampleDialog = false
+                viewModel.loadSampleData()
+            },
+            onDismiss = { showSampleDialog = false },
+        )
+    }
+    var showClearDialog by rememberSaveable { mutableStateOf(false) }
+    if (showClearDialog) {
+        ClearDataDialog(
+            onConfirm = {
+                showClearDialog = false
+                viewModel.clearAllData()
+            },
+            onDismiss = { showClearDialog = false },
+        )
+    }
+
     val groups = listOf(
         R.string.tv1_settings_group_manage to listOf(
             SettingsEntry(Icons.Default.Category, R.string.tv1_categories, R.string.tv1_settings_categories_detail, onOpenCategories),
@@ -170,8 +190,12 @@ fun SettingsScreen(
             SettingsEntry(Icons.Default.Restore, R.string.tv1_settings_restore, R.string.tv1_settings_restore_detail) {
                 openBackup.launch(BACKUP_MIMES)
             },
-            SettingsEntry(Icons.Default.AutoAwesome, R.string.tv1_settings_sample_data, R.string.tv1_settings_sample_data_detail, null),
-            SettingsEntry(Icons.Default.DeleteForever, R.string.tv1_settings_clear_data, R.string.tv1_settings_clear_data_detail, null),
+            SettingsEntry(Icons.Default.AutoAwesome, R.string.tv1_settings_sample_data, R.string.tv1_settings_sample_data_detail) {
+                showSampleDialog = true
+            },
+            SettingsEntry(Icons.Default.DeleteForever, R.string.tv1_settings_clear_data, R.string.tv1_settings_clear_data_detail) {
+                showClearDialog = true
+            },
         ),
         R.string.tv1_settings_group_display to listOf(
             SettingsEntry(Icons.Default.Palette, R.string.tv1_settings_theme, themeMode?.labelRes ?: R.string.tv1_settings_theme_detail) {
@@ -217,13 +241,10 @@ private fun SettingsGroup(entries: List<SettingsEntry>) {
 
 @Composable
 private fun SettingsRow(entry: SettingsEntry) {
-    val enabled = entry.onClick != null
-    val detail = stringResource(entry.detail)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled) { entry.onClick?.invoke() }
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .clickable(onClick = entry.onClick)
             .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -231,12 +252,9 @@ private fun SettingsRow(entry: SettingsEntry) {
         Icon(entry.icon, contentDescription = null)
         Column(Modifier.weight(1f)) {
             Text(stringResource(entry.title), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                if (enabled) detail else stringResource(R.string.tv1_coming_soon, detail),
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(stringResource(entry.detail), style = MaterialTheme.typography.bodySmall)
         }
-        if (enabled) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
     }
 }
 
@@ -244,9 +262,6 @@ private const val JSON_MIME = "application/json"
 
 // Nhiều trình quản lý tệp không biết đuôi .json, báo nó là văn bản hoặc octet-stream; chỉ lọc JSON thì tệp bị mờ.
 private val BACKUP_MIMES = arrayOf(JSON_MIME, "text/plain", "application/octet-stream")
-
-// Mức mờ Material dùng cho thành phần bị tắt.
-private const val DISABLED_ALPHA = 0.38f
 
 // Chiều cao thanh tab nổi (68.dp) + lề trên dưới 2 × 6.dp, xem ui/navigation/FloatingBottomBar.kt.
 private val FLOATING_BAR_CLEARANCE = 80.dp

@@ -21,16 +21,18 @@
     <string name="tv1_settings_restore">Khôi phục</string>
     <string name="tv1_settings_restore_detail">Nạp lại dữ liệu từ tệp sao lưu</string>
     <string name="tv1_settings_sample_data">Nạp dữ liệu mẫu</string>
-    <string name="tv1_settings_sample_data_detail">Thêm giao dịch mẫu để dùng thử</string>
+    <string name="tv1_settings_sample_data_detail">Thay dữ liệu hiện tại bằng dữ liệu để dùng thử</string>
     <string name="tv1_settings_clear_data">Xóa toàn bộ dữ liệu</string>
     <string name="tv1_settings_clear_data_detail">Xóa giao dịch, hạn mức và danh mục tự tạo</string>
     <string name="tv1_settings_theme">Giao diện</string>
     <string name="tv1_settings_theme_detail">Sáng, tối hoặc theo hệ thống</string>
-    <string name="tv1_coming_soon">%1$s (sắp có)</string>
 
     <!-- Xuất CSV (F07) -->
     <string name="tv1_export_message">Chọn giao dịch cần xuất. Tệp CSV mở được bằng Excel hoặc Google Sheets.</string>
-    <string name="tv1_export_this_month">Tháng này (%1$d/%2$d)</string>
+    <string name="tv1_export_one_month">Theo tháng</string>
+    <string name="tv1_export_month">Tháng %1$d/%2$d</string>
+    <string name="tv1_export_previous_month">Tháng trước</string>
+    <string name="tv1_export_next_month">Tháng sau</string>
     <string name="tv1_export_all">Tất cả giao dịch</string>
     <string name="tv1_export_choose_file">Chọn nơi lưu</string>
     <string name="tv1_export_empty_month">Tháng %1$d/%2$d chưa có giao dịch nào để xuất.</string>
@@ -47,6 +49,23 @@
     <string name="tv1_restore_failed">Không khôi phục được. Dữ liệu hiện tại vẫn giữ nguyên.</string>
     <string name="tv1_restore_invalid">Tệp sao lưu không hợp lệ.</string>
     <string name="tv1_restore_unreadable">Không đọc được tệp. Hãy thử lại.</string>
+
+    <!-- Nạp dữ liệu mẫu, xóa toàn bộ dữ liệu -->
+    <string name="tv1_continue">Tiếp tục</string>
+    <string name="tv1_sample_title">Nạp dữ liệu mẫu?</string>
+    <string name="tv1_sample_message">App sẽ có giao dịch của ba tháng gần đây, vài hạn mức và giao dịch lặp lại để dùng thử.</string>
+    <string name="tv1_sample_confirm">Nạp dữ liệu</string>
+    <string name="tv1_sample_done">Đã nạp %1$d giao dịch mẫu.</string>
+    <string name="tv1_sample_failed">Không nạp được dữ liệu mẫu. Dữ liệu hiện tại vẫn giữ nguyên.</string>
+    <string name="tv1_clear_title">Xóa toàn bộ dữ liệu?</string>
+    <string name="tv1_clear_message">Mọi giao dịch, hạn mức, giao dịch lặp lại và danh mục tự tạo sẽ bị xóa. Danh mục có sẵn trở về như lúc mới cài.</string>
+    <string name="tv1_clear_backup_hint">Nếu còn cần dữ liệu này, hãy dùng Sao lưu trước.</string>
+    <string name="tv1_clear_title_last">Xóa vĩnh viễn?</string>
+    <string name="tv1_clear_last_message">Đây là bước cuối. App không lưu bản nào để hoàn tác.</string>
+    <string name="tv1_clear_understood">Tôi hiểu dữ liệu đã xóa không lấy lại được.</string>
+    <string name="tv1_clear_confirm">Xóa tất cả</string>
+    <string name="tv1_clear_done">Đã xóa toàn bộ dữ liệu.</string>
+    <string name="tv1_clear_failed">Không xóa được. Dữ liệu vẫn giữ nguyên.</string>
 
     <!-- Giao diện (F10) -->
     <string name="tv1_theme_system">Theo hệ thống</string>

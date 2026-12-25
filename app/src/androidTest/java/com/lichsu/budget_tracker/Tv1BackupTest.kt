@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lichsu.budget_tracker.data.backup.BackupReadResult
 import com.lichsu.budget_tracker.data.backup.BackupRepository
+import com.lichsu.budget_tracker.data.backup.SampleData
 import com.lichsu.budget_tracker.data.local.AppDatabase
 import com.lichsu.budget_tracker.data.local.DEFAULT_CATEGORIES
 import com.lichsu.budget_tracker.data.local.entity.budgets.BudgetEntity
@@ -14,8 +15,10 @@ import com.lichsu.budget_tracker.data.local.entity.recurring.RecurringRuleEntity
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionEntity
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType.EXPENSE
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType.INCOME
+import com.lichsu.budget_tracker.domain.RecurringProcessor
 import java.io.File
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -108,6 +111,31 @@ class Tv1BackupTest {
             assertEquals(BackupReadResult.Unreadable, repository.read(unknown))
             assertEquals(BackupReadResult.Unreadable, repository.read(uri)) // tệp đã bị xóa
             assertNull(repository.backup(unknown))
+        }
+    }
+
+    @Test fun clearingEverythingLooksLikeAFreshInstall() = runBlocking {
+        val freshInstall = database().useDb { it.dump() }
+        database().useDb { db ->
+            db.fill()
+            assertTrue(BackupRepository(db, context).restore(SampleData.empty()))
+            assertEquals(freshInstall, db.dump())
+        }
+    }
+
+    @Test fun sampleDataReplacesCurrentDataAndStaysTheSameOnNextLaunch() = runBlocking {
+        database().useDb { db ->
+            db.fill()
+            val today = LocalDate.of(2026, 12, 25)
+            val sample = SampleData.create(today)
+            assertTrue(BackupRepository(db, context).restore(sample))
+            val loaded = db.dump()
+            assertEquals(sample.transactions.size, loaded.getValue("transactions").size)
+            assertEquals(sample.categories.size, loaded.getValue("categories").size) // "Cà phê" tự tạo đã mất
+
+            RecurringProcessor(db).process(YearMonth.from(today)) // MainActivity gọi mỗi lần mở app
+
+            assertEquals(loaded, db.dump())
         }
     }
 
