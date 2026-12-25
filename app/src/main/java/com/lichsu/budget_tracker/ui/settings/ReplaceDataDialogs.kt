@@ -19,21 +19,47 @@ internal fun RestoreBackupDialog(
     file: BackupFile,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+) = ReplaceDataDialog(
+    title = stringResource(R.string.tv1_restore_title),
+    message = stringResource(
+        R.string.tv1_restore_summary,
+        file.categories.size,
+        file.transactions.size,
+        file.budgets.size,
+        file.recurringRules.size,
+    ),
+    confirmLabel = stringResource(R.string.tv1_settings_restore),
+    onConfirm = onConfirm,
+    onDismiss = onDismiss,
+)
+
+/** Nạp dữ liệu mẫu cũng thay hết dữ liệu hiện tại, nên phải hỏi như khôi phục. */
+@Composable
+internal fun LoadSampleDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) = ReplaceDataDialog(
+    title = stringResource(R.string.tv1_sample_title),
+    message = stringResource(R.string.tv1_sample_message),
+    confirmLabel = stringResource(R.string.tv1_sample_confirm),
+    onConfirm = onConfirm,
+    onDismiss = onDismiss,
+)
+
+@Composable
+private fun ReplaceDataDialog(
+    title: String,
+    message: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.tv1_restore_title)) },
+        title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(
-                        R.string.tv1_restore_summary,
-                        file.categories.size,
-                        file.transactions.size,
-                        file.budgets.size,
-                        file.recurringRules.size,
-                    ),
-                )
+                Text(message)
                 Text(stringResource(R.string.tv1_restore_warning))
             }
         },
@@ -41,7 +67,7 @@ internal fun RestoreBackupDialog(
             TextButton(
                 onClick = onConfirm,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text(stringResource(R.string.tv1_settings_restore)) }
+            ) { Text(confirmLabel) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.tv1_cancel)) }
