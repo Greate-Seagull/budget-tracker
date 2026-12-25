@@ -140,7 +140,21 @@ fun SettingsScreen(
         viewModel.messages.collect { showMessage(resources.getString(it.text, *it.args)) }
     }
 
-    // Giao diện (F10), dữ liệu mẫu, xóa dữ liệu: các buổi sau.
+    // F10. Hộp thoại đang mở vẫn còn sau khi xoay màn hình.
+    var showThemeDialog by rememberSaveable { mutableStateOf(false) }
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    if (showThemeDialog) {
+        ThemeModeDialog(
+            current = themeMode,
+            onSelect = {
+                showThemeDialog = false
+                viewModel.setThemeMode(it)
+            },
+            onDismiss = { showThemeDialog = false },
+        )
+    }
+
+    // Dữ liệu mẫu, xóa dữ liệu: buổi sau.
     val groups = listOf(
         R.string.tv1_settings_group_manage to listOf(
             SettingsEntry(Icons.Default.Category, R.string.tv1_categories, R.string.tv1_settings_categories_detail, onOpenCategories),
@@ -160,7 +174,9 @@ fun SettingsScreen(
             SettingsEntry(Icons.Default.DeleteForever, R.string.tv1_settings_clear_data, R.string.tv1_settings_clear_data_detail, null),
         ),
         R.string.tv1_settings_group_display to listOf(
-            SettingsEntry(Icons.Default.Palette, R.string.tv1_settings_theme, R.string.tv1_settings_theme_detail, null),
+            SettingsEntry(Icons.Default.Palette, R.string.tv1_settings_theme, themeMode?.labelRes ?: R.string.tv1_settings_theme_detail) {
+                showThemeDialog = true
+            },
         ),
     )
 

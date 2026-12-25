@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F10: điện thoại để giao diện tối thì màn chờ lúc mở app cũng tối, không lóe trắng. -->
+<resources>
+
+    <style name="Theme.BudgetTracker" parent="android:Theme.Material.NoActionBar" />
+</resources>
