@@ -32,6 +32,9 @@ class TransactionMigrationTest {
                         MIGRATION_1_2.migrate(db)
                         MIGRATION_2_3.migrate(db)
                         db.execSQL("INSERT INTO categories(id, name, type, colorHex) VALUES (100, 'Custom', 'EXPENSE', '#008B8B')")
+                        db.execSQL("UPDATE categories SET name = 'Chi khác' WHERE type = 'EXPENSE' AND isDefault = 1")
+                        db.execSQL("UPDATE categories SET isDefault = 0 WHERE type = 'INCOME' AND isDefault = 1")
+                        db.execSQL("INSERT INTO categories(id, name, type, colorHex, iconKey) VALUES (101, 'Ăn uống', 'EXPENSE', '#123456', 'shopping'), (102, 'Khác', 'EXPENSE', '#654321', 'bonus')")
                         db.execSQL("INSERT INTO transactions VALUES (1, 'EXPENSE', 123000, 100, 20000, 'Keep note', 456)")
                         db.execSQL("INSERT INTO transactions VALUES (2, 'INCOME', 234000, NULL, 20001, 'No category', 457)")
                         db.execSQL("INSERT INTO transactions VALUES (3, 'EXPENSE', 345000, 99999, 20002, 'Deleted category', 458)")
@@ -51,8 +54,16 @@ class TransactionMigrationTest {
                 assertEquals(100L, first.categoryId)
                 assertEquals("Keep note", first.note)
                 assertEquals(456L, first.createdAt)
-                assertEquals(db.categoryDao().findDefault(TransactionType.INCOME)?.id, db.transactionDao().findById(2)?.categoryId)
-                assertEquals(db.categoryDao().findDefault(TransactionType.EXPENSE)?.id, db.transactionDao().findById(3)?.categoryId)
+                val categories = db.categoryDao().observeAll().first()
+                val defaultIncome = categories.single { it.type == TransactionType.INCOME && it.isDefault }
+                val defaultExpense = categories.single { it.type == TransactionType.EXPENSE && it.isDefault }
+                assertEquals("Chi khác", defaultExpense.name)
+                assertEquals("shopping", categories.single { it.id == 101L }.iconKey)
+                val customOther = categories.single { it.id == 102L }
+                assertEquals("bonus", customOther.iconKey)
+                assertFalse(customOther.isDefault)
+                assertEquals(defaultIncome.id, db.transactionDao().findById(2)?.categoryId)
+                assertEquals(defaultExpense.id, db.transactionDao().findById(3)?.categoryId)
                 db.openHelper.readableDatabase.query("SELECT SUM(limitAmount) FROM budgets").use { cursor ->
                     assertTrue(cursor.moveToFirst()); assertEquals(6_000_000L, cursor.getLong(0))
                 }

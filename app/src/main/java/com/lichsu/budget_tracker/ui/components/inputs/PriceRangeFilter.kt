@@ -33,7 +33,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lichsu.budget_tracker.R
-import com.lichsu.budget_tracker.ui.components.layout.SectionTitle
 import kotlin.math.roundToInt
 
 private val ThumbSize = 16.dp
@@ -42,7 +41,6 @@ private val HistogramHeight = 110.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PriceRangeFilter(
-    title: String,
     histogram: List<Int>,                         // số lượng item trong từng khoảng giá
     valueRange: ClosedFloatingPointRange<Float>,  // giới hạn tổng
     value: ClosedFloatingPointRange<Float>,       // khoảng đang chọn
@@ -61,8 +59,6 @@ fun PriceRangeFilter(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SectionTitle(title)
-
         Column(modifier = Modifier.fillMaxWidth()) {
             // Histogram: lùi vào bằng nửa nút để thẳng hàng với track
             PriceHistogram(

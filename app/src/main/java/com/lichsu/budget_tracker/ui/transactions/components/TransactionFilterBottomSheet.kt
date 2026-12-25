@@ -1,6 +1,7 @@
 package com.lichsu.budget_tracker.ui.transactions.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -91,12 +92,17 @@ private fun CategorySection(
 private fun DateSection(draft: TransactionFilter, onChange: (TransactionFilter) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     SectionCard {
-        TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.filter_date)) }
-        if (expanded) DateRangeFilter(
-            value = draft.dateRange,
-            onValueChange = { onChange(draft.copy(dateRange = it)) },
-        )
-        else Text("${draft.dateRange.start} → ${draft.dateRange.end}")
+        Column(Modifier.fillMaxWidth()) {
+            TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.filter_date)) }
+            if (expanded) {
+                DateRangeFilter(
+                    value = draft.dateRange,
+                    onValueChange = { onChange(draft.copy(dateRange = it)) },
+                )
+            } else {
+                Text("${draft.dateRange.start} → ${draft.dateRange.end}")
+            }
+        }
     }
 }
 
@@ -109,18 +115,20 @@ private fun AmountSection(
     var expanded by rememberSaveable { mutableStateOf(false) }
     val bounds = amounts.min.toFloat()..amounts.max.toFloat()
     SectionCard {
-        TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.filter_price_range)) }
-        if (expanded) PriceRangeFilter(
-            title = stringResource(R.string.filter_price_range),
-            histogram = amounts.histogram,
-            valueRange = bounds,
-            value = (draft.amountRange ?: bounds).coerceIn(bounds),
-            // Chọn đủ cả khoảng = không lọc theo số tiền
-            onValueChange = { onChange(draft.copy(amountRange = if (it == bounds) null else it)) },
-        )
-        else {
-            val range = draft.amountRange ?: bounds
-            Text("${MoneyFormat.vnd(range.start.toLong())} → ${MoneyFormat.vnd(range.endInclusive.toLong())}")
+        Column(Modifier.fillMaxWidth()) {
+            TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.filter_price_range)) }
+            if (expanded) {
+                PriceRangeFilter(
+                    histogram = amounts.histogram,
+                    valueRange = bounds,
+                    value = (draft.amountRange ?: bounds).coerceIn(bounds),
+                    // Chọn đủ cả khoảng = không lọc theo số tiền
+                    onValueChange = { onChange(draft.copy(amountRange = if (it == bounds) null else it)) },
+                )
+            } else {
+                val range = draft.amountRange ?: bounds
+                Text("${MoneyFormat.vnd(range.start.toLong())} → ${MoneyFormat.vnd(range.endInclusive.toLong())}")
+            }
         }
     }
 }

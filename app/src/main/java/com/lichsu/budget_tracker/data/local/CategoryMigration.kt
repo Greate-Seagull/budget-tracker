@@ -55,7 +55,11 @@ internal fun backfillCategoryDefaults(db: SupportSQLiteDatabase) {
         """.trimIndent(),
         arrayOf<Any>(DEFAULT_CATEGORY_NAME),
     )
-    // Loại nào chưa có "Khác" (dữ liệu cũ đã xóa mất) thì tạo lại, để xóa danh mục luôn có chỗ chuyển giao dịch.
+    ensureDefaultCategories(db)
+}
+
+/** Bổ sung danh mục mặc định còn thiếu mà không thay đổi các danh mục đã có. */
+internal fun ensureDefaultCategories(db: SupportSQLiteDatabase) {
     listOf("EXPENSE", "INCOME").forEach { type ->
         db.execSQL(
             """

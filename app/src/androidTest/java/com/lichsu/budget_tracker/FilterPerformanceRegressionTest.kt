@@ -21,7 +21,8 @@ class FilterPerformanceRegressionTest {
 
     @Test fun lazyFilterKeepsSelectionAfterScrollingAndCanApplyAndReset() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val applied = mutableStateOf(TransactionFilter())
+        val initialFilter = TransactionFilter()
+        val applied = mutableStateOf(initialFilter)
         val expense = context.getString(R.string.transaction_expense)
         val apply = context.getString(R.string.action_apply)
         val reset = context.getString(R.string.action_reset)
@@ -42,17 +43,23 @@ class FilterPerformanceRegressionTest {
         compose.onNodeWithText("Category 25").performClick()
         val dateTitle = context.getString(R.string.filter_date)
         compose.onNodeWithTag("app-sheet-list").performScrollToNode(hasText(dateTitle))
-        compose.onNodeWithText(dateTitle).performClick()
+        compose.onNodeWithText(dateTitle).performTouchInput { click() }
         compose.onNodeWithText(context.getString(R.string.date_from)).assertExists()
+        compose.onNodeWithText(dateTitle).performTouchInput { click() }
+        compose.onNodeWithText(context.getString(R.string.date_from)).assertDoesNotExist()
         val amountTitle = context.getString(R.string.filter_price_range)
         compose.onNodeWithTag("app-sheet-list").performScrollToNode(hasText(amountTitle))
-        compose.onNodeWithText(amountTitle).performClick()
+        compose.onNodeWithText(amountTitle).performTouchInput { click() }
         compose.onNodeWithText(context.getString(R.string.price_min)).assertExists()
+        compose.onNodeWithText(amountTitle).performTouchInput { click() }
+        compose.onNodeWithText(context.getString(R.string.price_min)).assertDoesNotExist()
         compose.onNodeWithTag("app-sheet-list").performScrollToNode(hasText(apply))
         compose.onNodeWithText(apply).performClick()
         compose.runOnIdle {
             assertEquals(setOf(TransactionType.EXPENSE), applied.value.types)
             assertEquals(setOf(26L), applied.value.categoryIds)
+            assertEquals(initialFilter.dateRange, applied.value.dateRange)
+            assertEquals(initialFilter.amountRange, applied.value.amountRange)
         }
         compose.waitForIdle()
         compose.onNodeWithText("Open filter").performClick()

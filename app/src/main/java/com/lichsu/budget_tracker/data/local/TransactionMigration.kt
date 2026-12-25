@@ -13,7 +13,7 @@ internal val MIGRATION_4_5 = object : Migration(4, 5) {
 }
 
 private fun migrateTransactionCategories(db: SupportSQLiteDatabase) {
-    backfillCategoryDefaults(db)
+    ensureDefaultCategories(db)
     db.execSQL(
         """
         CREATE TABLE transactions_v5 (
