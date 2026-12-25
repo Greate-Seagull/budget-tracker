@@ -48,6 +48,12 @@
     <string name="tv1_restore_invalid">Tệp sao lưu không hợp lệ.</string>
     <string name="tv1_restore_unreadable">Không đọc được tệp. Hãy thử lại.</string>
 
+    <!-- Giao diện (F10) -->
+    <string name="tv1_theme_system">Theo hệ thống</string>
+    <string name="tv1_theme_light">Sáng</string>
+    <string name="tv1_theme_dark">Tối</string>
+    <string name="tv1_theme_save_failed">Không lưu được lựa chọn giao diện. Hãy thử lại.</string>
+
     <!-- Danh mục -->
     <string name="tv1_categories">Danh mục</string>
     <string name="tv1_categories_empty">Chưa có danh mục nào</string>
