@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,7 +53,7 @@ fun FloatingBottomBar(
     // Giữ action cuối cùng để animation thoát vẫn còn icon (khi active.action chuyển về null)
     val current = active.action
     var lastAction by remember { mutableStateOf(current) }
-    if (current != null) lastAction = current
+    SideEffect { if (current != null) lastAction = current }
 
     Row(
         modifier = modifier
@@ -66,7 +67,7 @@ fun FloatingBottomBar(
                 selectedIndex = destinations.indexOf(active),
                 optionCount = destinations.size,
                 modifier = Modifier.fillMaxSize().padding(6.dp),
-                slideDuration = 1000,
+                slideDuration = 240,
                 shape = CircleShape,
             ) {
                 destinations.forEach {
@@ -82,8 +83,8 @@ fun FloatingBottomBar(
 
         AnimatedVisibility(
             visible = current != null,
-            enter = fadeIn() + scaleIn() + expandHorizontally(),
-            exit = fadeOut() + scaleOut() + shrinkHorizontally(),
+            enter = fadeIn(tween(180)) + scaleIn(tween(180)) + expandHorizontally(tween(180)),
+            exit = fadeOut(tween(180)) + scaleOut(tween(180)) + shrinkHorizontally(tween(180)),
         ) {
             lastAction?.let { action ->
                 BarSurface(
@@ -142,7 +143,7 @@ private fun BottomBarItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(destination.icon, contentDescription = null, tint = content, modifier = Modifier.size(24.dp))
+        Icon(destination.icon, contentDescription = stringResource(destination.label), tint = content, modifier = Modifier.size(24.dp))
 //        Spacer(Modifier.height(2.dp))
 //        Text(stringResource(destination.label), style = MaterialTheme.typography.labelSmall, color = content, maxLines = 1)
     }

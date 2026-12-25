@@ -38,7 +38,7 @@ fun BudgetScreen(viewModel: BudgetViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var editingCategory by rememberSaveable { mutableStateOf<Long?>(null) }
     val totalId = BudgetEntity.TOTAL_CATEGORY_ID
-    val usageById = state.usage.associateBy { it.categoryId }
+    val usageById = remember(state.usage) { state.usage.associateBy { it.categoryId } }
     val edit = stringResource(R.string.tv3_edit)
     val setLimit = stringResource(R.string.tv3_set_limit)
 
@@ -47,11 +47,11 @@ fun BudgetScreen(viewModel: BudgetViewModel = hiltViewModel()) {
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { FinanceMonthSwitcher(state.month, viewModel::shiftMonth) }
+        item(key = "month", contentType = "month") { FinanceMonthSwitcher(state.month, viewModel::shiftMonth) }
         if (!state.loaded) {
             item { CircularProgressIndicator() }
         } else {
-            item {
+            item(key = "total", contentType = "total") {
                 val total = usageById[totalId]
                 FinanceCard {
                     Text(stringResource(R.string.tv3_total_limit), style = MaterialTheme.typography.bodyLarge)
@@ -62,11 +62,11 @@ fun BudgetScreen(viewModel: BudgetViewModel = hiltViewModel()) {
                     }
                 }
             }
-            item { Text(stringResource(R.string.tv3_category_limits), style = MaterialTheme.typography.titleMedium) }
+            item(key = "heading", contentType = "heading") { Text(stringResource(R.string.tv3_category_limits), style = MaterialTheme.typography.titleMedium) }
             if (state.categories.isEmpty()) {
                 item { Text(stringResource(R.string.tv3_no_expense_categories)) }
             }
-            items(state.categories, key = { it.id }) { category ->
+            items(state.categories, key = { it.id }, contentType = { "budget" }) { category ->
                 val usage = usageById[category.id]
                 FinanceCard {
                     Text(category.name, style = MaterialTheme.typography.bodyLarge)

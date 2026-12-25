@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lichsu.budget_tracker.ui.components.text.NormalText
@@ -40,11 +44,11 @@ fun AppBottomSheet(
     title: String,
 
     trigger: @Composable (open: () -> Unit) -> Unit,
-
+    lazyContent: (LazyListScope.(close: (afterClose: () -> Unit) -> Unit, expand: () -> Unit) -> Unit)? = null,
     content: @Composable ColumnScope.(
         close: (afterClose: () -> Unit) -> Unit,
         expand: () -> Unit,
-    ) -> Unit,
+    ) -> Unit = { _, _ -> },
 ) {
     var show by rememberSaveable { mutableStateOf(false) }
 
@@ -79,7 +83,18 @@ fun AppBottomSheet(
             (LocalWindowInfo.current.containerSize.height / 3).toDp()
         }
 
-        Column(
+        if (lazyContent != null) {
+            val maxHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.85f).toDp() }
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight).imePadding().testTag("app-sheet-list"),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                item(key = "sheet-header", contentType = "header") { SheetHeader(title) }
+                lazyContent(close, expand)
+                if (imeVisible) item(key = "ime-space", contentType = "spacer") { Spacer(Modifier.height(extraSpace)) }
+            }
+        } else Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .imePadding()

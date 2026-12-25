@@ -110,7 +110,7 @@ fun CategoriesScreen(onBack: () -> Unit, viewModel: CategoriesViewModel = hiltVi
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     // key = id: thêm hoặc xóa một dòng thì Compose không vẽ lại cả danh sách.
-                    items(state.categories, key = { it.id }) { category ->
+                    items(state.categories, key = { it.id }, contentType = { "category" }) { category ->
                         CategoryRow(
                             category = category,
                             onClick = { editingId = category.id },

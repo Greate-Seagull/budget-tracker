@@ -56,7 +56,9 @@ fun TransactionList(
         reverseLayout = true,
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        items(items, key = { it.key }) { item ->
+        items(items, key = { it.key }, contentType = {
+            when (it) { is TransactionListItem.DayItem -> "day"; is TransactionListItem.MonthItem -> "month" }
+        }) { item ->
             when (item) {
                 is TransactionListItem.DayItem ->
                     DayCard(item.day, today, locale, numberFormat, onRowClicked)

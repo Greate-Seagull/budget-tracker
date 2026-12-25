@@ -10,6 +10,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -46,13 +47,15 @@ fun DayCard(
         ) {
             DayHeader(day, today, locale, numberFormat)
             day.items.forEach { tx ->
-                AmountRow(
-                    label = tx.category.name,
-                    amount = tx.signedAmount,
-                    style = MaterialTheme.typography.bodySmall,
-                    numberFormat = numberFormat,
-                    onClick = { onRowClicked(tx.id) },
-                )
+                key(tx.id) {
+                    AmountRow(
+                        label = tx.category.name,
+                        amount = tx.signedAmount,
+                        style = MaterialTheme.typography.bodySmall,
+                        numberFormat = numberFormat,
+                        onClick = { onRowClicked(tx.id) },
+                    )
+                }
             }
         }
     }
