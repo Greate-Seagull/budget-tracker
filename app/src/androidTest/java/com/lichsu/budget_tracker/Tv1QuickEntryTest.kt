@@ -155,6 +155,7 @@ class Tv1QuickEntryTest {
 
     @Test fun closingTheSpeechDialogChangesNothing() {
         val form = showForm { requestCode, _ -> dispatchResult(requestCode, Activity.RESULT_CANCELED, null) }
+        compose.waitUntil(10_000) { form.uiState.value.categories.isNotEmpty() }
         val before = form.uiState.value
         compose.onNodeWithContentDescription(context.getString(R.string.tv1_quick_speak)).performClick()
         compose.onNodeWithText(context.getString(R.string.tv1_quick_hint)).assertIsDisplayed()
