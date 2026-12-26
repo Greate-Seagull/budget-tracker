@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.lichsu.budget_tracker.R
-import com.lichsu.budget_tracker.data.local.entity.categories.CategoryEntity
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionEntity
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
 import com.lichsu.budget_tracker.data.repository.BudgetRepository
@@ -20,13 +19,9 @@ import com.lichsu.budget_tracker.ui.categories.toUi
 import com.lichsu.budget_tracker.ui.navigation.TransactionForm
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,7 +29,6 @@ import timber.log.Timber
 import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TransactionFormViewModel @Inject constructor(
     private val repo: RoomTransactionRepository,
@@ -50,10 +44,16 @@ class TransactionFormViewModel @Inject constructor(
 
     private class ValidInput(val amount: Long, val categoryId: Long)
 
-    private val editingId: Long? = savedStateHandle.toRoute<TransactionForm>().id
+    private val route = savedStateHandle.toRoute<TransactionForm>()
     private var original: TransactionEntity? = null
 
-    private val _uiState = MutableStateFlow(TransactionFormUiState(isEditing = editingId != null))
+    private val _uiState = MutableStateFlow(
+        TransactionFormUiState(
+            isEditing = route.id != null && !route.duplicate,
+            isDuplicate = route.duplicate,
+            isLoading = route.id != null,
+        ),
+    )
     val uiState = _uiState.asStateFlow()
 
     private val _events = Channel<TransactionFormEvent>(Channel.BUFFERED)
@@ -61,19 +61,22 @@ class TransactionFormViewModel @Inject constructor(
 
     init {
         observeCategories()
-        editingId?.let(::loadTransaction)
+        route.id?.let(::loadTransaction)
     }
 
     // ---- Form input ----
 
     fun onTypeChanged(type: TransactionType) {
         _uiState.update {
-            if (it.type == type) it else it.copy(type = type, categoryError = false)
+            if (it.type == type) it else it.copy(type = type, selectedCategoryId = null, categoryError = false)
         }
     }
 
     fun onCategoryChanged(id: Long) {
-        _uiState.update { it.copy(selectedCategoryId = id, categoryError = false) }
+        _uiState.update { state ->
+            if (state.categories.any { it.id == id }) state.copy(selectedCategoryId = id, categoryError = false)
+            else state
+        }
     }
 
     fun onAmountChanged(raw: String) {
@@ -91,7 +94,7 @@ class TransactionFormViewModel @Inject constructor(
 
     fun save() {
         val input = _uiState.value
-        if (input.isSaving) return
+        if (input.isSaving || input.isLoading) return
         val valid = validate(input) ?: return
 
         _uiState.update { it.copy(isSaving = true) }
@@ -134,12 +137,10 @@ class TransactionFormViewModel @Inject constructor(
 
     private fun observeCategories() {
         viewModelScope.launch {
-            _uiState
-                .map { it.type }
-                .distinctUntilChanged()
-                .flatMapLatest { categoryRepo.observeAll() }
-                .map { list -> list.map(CategoryEntity::toUi) }
-                .collect { categories -> _uiState.update { it.copy(categories = categories) } }
+            categoryRepo.observeAll().collect { categories ->
+                val byType = categories.sortedBy { it.isDefault }.groupBy({ it.type }, { it.toUi() })
+                _uiState.update { it.copy(categoriesByType = byType) }
+            }
         }
     }
 
@@ -149,8 +150,13 @@ class TransactionFormViewModel @Inject constructor(
             if (transaction == null) {
                 _events.send(TransactionFormEvent.NotFound)
             } else {
-                original = transaction
-                _uiState.update { it.withTransaction(transaction) }
+                if (!route.duplicate) original = transaction
+                _uiState.update { state ->
+                    state.withTransaction(transaction).copy(
+                        date = if (route.duplicate) LocalDate.now() else transaction.date,
+                        isLoading = false,
+                    )
+                }
             }
         }
     }
@@ -163,7 +169,7 @@ class TransactionFormViewModel @Inject constructor(
     /** Trả về dữ liệu hợp lệ, hoặc đánh dấu lỗi lên UI và trả về null. */
     private fun validate(input: TransactionFormUiState): ValidInput? {
         val amountResult = AmountValidator.validate(input.amountText)
-        val categoryId = input.selectedCategoryId
+        val categoryId = input.selectedCategory?.id
 
         if (amountResult is AmountResult.Valid && categoryId != null) {
             return ValidInput(amountResult.value, categoryId)

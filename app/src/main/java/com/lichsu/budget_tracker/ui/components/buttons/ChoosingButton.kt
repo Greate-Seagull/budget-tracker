@@ -21,12 +21,16 @@ fun ChoosingButton(
     label: String,
     value: String,
     errorText: String? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
     onClick: () -> Unit = {},
 ) {
     NormalRow(
         errorText = errorText,
         onClick = onClick,
-        leading = { tint -> CircleIcon(icon, background = tint) },
+        leading = { tint ->
+            if (leadingContent == null) CircleIcon(icon, background = tint)
+            else leadingContent()
+        },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 NormalText(value)

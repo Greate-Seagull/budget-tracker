@@ -1,71 +1,48 @@
 package com.lichsu.budget_tracker.ui.categories
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.CardGiftcard
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.ChildCare
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Flight
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocalCafe
-import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.ShoppingBag
-import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material.icons.filled.VolunteerActivism
-import androidx.compose.material.icons.filled.Work
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import com.lichsu.budget_tracker.R
 
-/**
- * Bảng iconKey → biểu tượng. Cột iconKey trong DB chỉ lưu chữ (ví dụ "food"), không lưu ảnh,
- * nên đổi bộ biểu tượng sau này không phải nâng version DB. Chỉ màn của TV1 dùng (nhóm chốt 2026-11-23).
- */
-object CategoryIcons {
+internal data class CategoryIcon(
+    val key: String,
+    @param:StringRes val label: Int,
+    @param:DrawableRes val artwork: Int,
+)
+
+/** Giữ nguyên iconKey đã lưu trong Room và thứ tự của lưới chọn. */
+internal object CategoryIcons {
     const val FALLBACK_KEY = "other"
 
-    /** Thứ tự hiện trong lưới chọn. 11 key đầu là của 12 danh mục tạo sẵn (SEEDED_CATEGORY_ICONS). */
-    val all: List<Pair<String, ImageVector>> = listOf(
-        "food" to Icons.Filled.Restaurant,
-        "transport" to Icons.Filled.DirectionsCar,
-        "shopping" to Icons.Filled.ShoppingBag,
-        "home" to Icons.Filled.Home,
-        "entertainment" to Icons.Filled.SportsEsports,
-        "education" to Icons.Filled.School,
-        "health" to Icons.Filled.LocalHospital,
-        "salary" to Icons.Filled.Payments,
-        "bonus" to Icons.Filled.EmojiEvents,
-        "allowance" to Icons.Filled.VolunteerActivism,
-        FALLBACK_KEY to Icons.Filled.Category,
-        "coffee" to Icons.Filled.LocalCafe,
-        "bills" to Icons.Filled.Receipt,
-        "electricity" to Icons.Filled.Bolt,
-        "phone" to Icons.Filled.PhoneAndroid,
-        "travel" to Icons.Filled.Flight,
-        "sport" to Icons.Filled.FitnessCenter,
-        "beauty" to Icons.Filled.Spa,
-        "pets" to Icons.Filled.Pets,
-        "child" to Icons.Filled.ChildCare,
-        "gift" to Icons.Filled.CardGiftcard,
-        "savings" to Icons.Filled.Savings,
-        "bank" to Icons.Filled.AccountBalance,
-        "work" to Icons.Filled.Work,
+    val all = listOf(
+        CategoryIcon("food", R.string.category_icon_food, R.drawable.shiba_category_food),
+        CategoryIcon("transport", R.string.category_icon_transport, R.drawable.shiba_category_transport),
+        CategoryIcon("shopping", R.string.category_icon_shopping, R.drawable.shiba_category_shopping),
+        CategoryIcon("home", R.string.category_icon_home, R.drawable.shiba_category_home),
+        CategoryIcon("entertainment", R.string.category_icon_entertainment, R.drawable.shiba_category_entertainment),
+        CategoryIcon("education", R.string.category_icon_education, R.drawable.shiba_category_education),
+        CategoryIcon("health", R.string.category_icon_health, R.drawable.shiba_category_health),
+        CategoryIcon("salary", R.string.category_icon_salary, R.drawable.shiba_category_salary),
+        CategoryIcon("bonus", R.string.category_icon_bonus, R.drawable.shiba_category_bonus),
+        CategoryIcon("allowance", R.string.category_icon_allowance, R.drawable.shiba_category_allowance),
+        CategoryIcon(FALLBACK_KEY, R.string.category_icon_other, R.drawable.shiba_category_neutral),
+        CategoryIcon("coffee", R.string.category_icon_coffee, R.drawable.shiba_category_coffee),
+        CategoryIcon("bills", R.string.category_icon_bills, R.drawable.shiba_category_bills),
+        CategoryIcon("electricity", R.string.category_icon_electricity, R.drawable.shiba_category_electricity),
+        CategoryIcon("phone", R.string.category_icon_phone, R.drawable.shiba_category_phone),
+        CategoryIcon("travel", R.string.category_icon_travel, R.drawable.shiba_category_travel),
+        CategoryIcon("sport", R.string.category_icon_sport, R.drawable.shiba_category_sport),
+        CategoryIcon("beauty", R.string.category_icon_beauty, R.drawable.shiba_category_beauty),
+        CategoryIcon("pets", R.string.category_icon_pets, R.drawable.shiba_category_pets),
+        CategoryIcon("child", R.string.category_icon_child, R.drawable.shiba_category_child),
+        CategoryIcon("gift", R.string.category_icon_gift, R.drawable.shiba_category_gift),
+        CategoryIcon("savings", R.string.category_icon_savings, R.drawable.shiba_category_savings),
+        CategoryIcon("bank", R.string.category_icon_bank, R.drawable.shiba_category_bank),
+        CategoryIcon("work", R.string.category_icon_work, R.drawable.shiba_category_work),
     )
 
-    private val byKey = all.toMap()
+    private val byKey = all.associateBy(CategoryIcon::key)
 
-    /** Key lạ (dữ liệu cũ hoặc tệp sao lưu sửa tay) vẫn có biểu tượng, không crash. */
-    fun of(key: String): ImageVector = byKey[key] ?: byKey.getValue(FALLBACK_KEY)
+    fun of(key: String): CategoryIcon = byKey[key] ?: byKey.getValue(FALLBACK_KEY)
 
-    fun contains(key: String): Boolean = key in byKey
 }

@@ -1,6 +1,7 @@
 package com.lichsu.budget_tracker.ui.categories
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,8 +35,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -107,6 +111,7 @@ internal fun CategoryDialog(
         else -> null
     }
     val selectedColor = Color(CategoryColors.argbOrFallback(colorHex))
+    val iconColors = shibaCategoryColors()
 
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
@@ -142,19 +147,30 @@ internal fun CategoryDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    CategoryIcons.all.forEach { (key, icon) ->
-                        val selected = key == iconKey
-                        ChoiceCircle(
-                            selected = selected,
-                            enabled = !saving,
-                            background = if (selected) selectedColor else MaterialTheme.colorScheme.secondary,
-                            onClick = { iconKey = key },
+                    CategoryIcons.all.forEach { icon ->
+                        val selected = icon.key == iconKey
+                        val label = stringResource(icon.label)
+                        Box(
+                            modifier = Modifier.size(48.dp)
+                                .clip(ShibaCategoryCardShape)
+                                .background(
+                                    if (selected) selectedColor.copy(alpha = 0.22f).compositeOver(iconColors.card)
+                                    else iconColors.card,
+                                )
+                                .border(
+                                    if (selected) 2.dp else 1.dp,
+                                    if (selected) iconColors.accent else iconColors.outline,
+                                    ShibaCategoryCardShape,
+                                )
+                                .selectable(selected, enabled = !saving, role = Role.RadioButton) { iconKey = icon.key }
+                                .semantics { contentDescription = label },
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                icon,
-                                contentDescription = null,
-                                tint = if (selected) Color.White else MaterialTheme.colorScheme.onSecondary,
-                                modifier = Modifier.size(22.dp),
+                            CategoryArtwork(
+                                iconKey = icon.key,
+                                type = type,
+                                isDefault = existing?.isDefault == true,
+                                modifier = Modifier.size(38.dp),
                             )
                         }
                     }
@@ -190,7 +206,7 @@ internal fun CategoryDialog(
     )
 }
 
-/** Ô tròn chọn được, dùng cho cả lưới biểu tượng và lưới màu. */
+/** Ô tròn trong lưới chọn màu. */
 @Composable
 private fun ChoiceCircle(
     selected: Boolean,
@@ -201,7 +217,7 @@ private fun ChoiceCircle(
 ) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(background)
             // selectable + Role.RadioButton: TalkBack đọc được "đã chọn / chưa chọn".

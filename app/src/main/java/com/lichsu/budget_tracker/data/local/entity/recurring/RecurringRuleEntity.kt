@@ -1,6 +1,7 @@
 package com.lichsu.budget_tracker.data.local.entity.recurring
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -27,4 +28,5 @@ data class RecurringRuleEntity(
     val note: String,
     val dayOfMonth: Int,
     val lastGeneratedMonth: String? = null,
+    @ColumnInfo(defaultValue = "1") val enabled: Boolean = true,
 )

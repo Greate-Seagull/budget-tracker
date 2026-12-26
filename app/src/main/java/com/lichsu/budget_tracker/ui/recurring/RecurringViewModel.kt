@@ -6,11 +6,13 @@ import androidx.room.withTransaction
 import com.lichsu.budget_tracker.data.local.AppDatabase
 import com.lichsu.budget_tracker.data.local.entity.categories.CategoryEntity
 import com.lichsu.budget_tracker.data.local.entity.recurring.RecurringRuleEntity
+import com.lichsu.budget_tracker.domain.RecurringProcessor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
 import java.time.YearMonth
 
 data class RecurringUiState(
@@ -35,10 +37,25 @@ class RecurringViewModel @Inject constructor(private val db: AppDatabase) : View
                 rules.insert(rule.copy(lastGeneratedMonth = YearMonth.now().minusMonths(1).toString()))
             } else {
                 val current = checkNotNull(rules.findById(rule.id))
-                rules.update(rule.copy(lastGeneratedMonth = current.lastGeneratedMonth))
+                rules.update(rule.copy(lastGeneratedMonth = current.lastGeneratedMonth, enabled = current.enabled))
             }
         }
     }
 
     suspend fun delete(rule: RecurringRuleEntity) = rules.delete(rule)
+
+    suspend fun setEnabled(id: Long, enabled: Boolean, today: LocalDate = LocalDate.now()) {
+        db.withTransaction {
+            val rule = rules.findById(id) ?: return@withTransaction
+            if (rule.enabled == enabled) return@withTransaction
+            val lastGeneratedMonth = if (enabled) {
+                val month = YearMonth.from(today)
+                val earliestMonth = (
+                    if (RecurringProcessor.occurrence(month, rule.dayOfMonth) < today) month else month.minusMonths(1)
+                ).toString()
+                maxOf(earliestMonth, rule.lastGeneratedMonth ?: earliestMonth)
+            } else rule.lastGeneratedMonth
+            rules.update(rule.copy(enabled = enabled, lastGeneratedMonth = lastGeneratedMonth))
+        }
+    }
 }

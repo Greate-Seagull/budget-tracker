@@ -26,8 +26,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lichsu.budget_tracker.R
 import com.lichsu.budget_tracker.data.local.dao.MonthlyExpenseTotals
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
-import com.lichsu.budget_tracker.ui.components.FinanceCard
-import com.lichsu.budget_tracker.ui.components.FinanceMonthSwitcher
+import com.lichsu.budget_tracker.ui.categories.CategoryArtwork
+import com.lichsu.budget_tracker.ui.categories.shibaCategoryColors
+import com.lichsu.budget_tracker.ui.components.ShibaIllustrationRow
+import com.lichsu.budget_tracker.ui.components.ShibaMonthSwitcher
+import com.lichsu.budget_tracker.ui.components.ShibaPanel
 import com.lichsu.budget_tracker.ui.components.inputs.SegmentedSwitch
 import com.lichsu.budget_tracker.ui.components.monthLabel
 import com.lichsu.budget_tracker.util.MoneyFormat
@@ -37,12 +40,13 @@ import kotlin.math.abs
 @Composable
 fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val total = state.categories.sumOf { it.total }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { FinanceMonthSwitcher(state.month, viewModel::shiftMonth) }
+        item { ShibaMonthSwitcher(state.month, viewModel::shiftMonth) }
         item {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 SegmentedSwitch(
@@ -53,10 +57,20 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                 )
             }
         }
+        if (state.loaded) item {
+            val colors = shibaCategoryColors()
+            ShibaPanel(Modifier.fillMaxWidth(), color = colors.tint) {
+                ShibaIllustrationRow(R.drawable.shiba_tab_stats) {
+                    val label = if (state.type == TransactionType.EXPENSE) R.string.shiba_total_expense else R.string.shiba_total_income
+                    Text(stringResource(label), style = MaterialTheme.typography.titleMedium, color = colors.accent)
+                    Text(MoneyFormat.vnd(total), style = MaterialTheme.typography.headlineMedium)
+                }
+            }
+        }
         when {
             !state.loaded -> item { CircularProgressIndicator() }
             state.categories.isEmpty() -> item {
-                FinanceCard {
+                ShibaPanel {
                     Text(
                         stringResource(R.string.tv3_stats_empty),
                         style = MaterialTheme.typography.bodyLarge,
@@ -65,9 +79,9 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
                 }
             }
             else -> {
-                item { CategoryChartCard(state) }
+                item { CategoryChartCard(state, total) }
                 item {
-                    FinanceCard {
+                    ShibaPanel {
                         Text(stringResource(R.string.tv3_daily_totals), style = MaterialTheme.typography.bodyLarge)
                         DailyBarChart(state.month, state.daily)
                     }
@@ -81,15 +95,14 @@ fun StatsScreen(viewModel: StatsViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun CategoryChartCard(state: StatsUiState) {
-    val total = state.categories.sumOf { it.total }
+private fun CategoryChartCard(state: StatsUiState, total: Long) {
     val fallback = MaterialTheme.colorScheme.tertiary
     val colors = state.categories.map { category ->
         category.colorHex?.let { value ->
             runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrNull()
         } ?: fallback
     }
-    FinanceCard {
+    ShibaPanel {
         Text(stringResource(R.string.tv3_by_category), style = MaterialTheme.typography.bodyLarge)
         CategoryPieChart(state.categories, colors, total)
         state.categories.forEachIndexed { index, category ->
@@ -99,6 +112,12 @@ private fun CategoryChartCard(state: StatsUiState) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(12.dp).background(colors[index], CircleShape))
+                CategoryArtwork(
+                    iconKey = category.iconKey.orEmpty(),
+                    type = category.categoryType ?: state.type,
+                    isDefault = category.isDefault == true,
+                    modifier = Modifier.size(32.dp),
+                )
                 Column(Modifier.weight(1f)) {
                     Text(category.categoryName ?: stringResource(R.string.tv3_uncategorized))
                     Text(MoneyFormat.vnd(category.total), style = MaterialTheme.typography.titleSmall)
@@ -112,7 +131,7 @@ private fun CategoryChartCard(state: StatsUiState) {
 @Composable
 private fun ExpenseComparison(month: YearMonth, totals: MonthlyExpenseTotals) {
     val delta = totals.current - totals.previous
-    FinanceCard {
+    ShibaPanel {
         Text(stringResource(R.string.tv3_comparison), style = MaterialTheme.typography.bodyLarge)
         ComparisonLine(monthLabel(month), MoneyFormat.vnd(totals.current))
         ComparisonLine(monthLabel(month.minusMonths(1)), MoneyFormat.vnd(totals.previous))

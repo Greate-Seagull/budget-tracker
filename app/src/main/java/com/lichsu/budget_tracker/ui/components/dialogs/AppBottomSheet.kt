@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,11 +31,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.lichsu.budget_tracker.ui.components.text.NormalText
 import kotlinx.coroutines.launch
 
@@ -45,6 +47,11 @@ fun AppBottomSheet(
 
     trigger: @Composable (open: () -> Unit) -> Unit,
     lazyContent: (LazyListScope.(close: (afterClose: () -> Unit) -> Unit, expand: () -> Unit) -> Unit)? = null,
+    lazyItemSpacing: Dp = 20.dp,
+    openExpanded: Boolean = false,
+    titleAlignment: Alignment = Alignment.Center,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    footer: (@Composable (close: () -> Unit) -> Unit)? = null,
     content: @Composable ColumnScope.(
         close: (afterClose: () -> Unit) -> Unit,
         expand: () -> Unit,
@@ -56,7 +63,7 @@ fun AppBottomSheet(
 
     if (!show) return
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = openExpanded)
     val scope = rememberCoroutineScope()
 
     // Chạy animation đóng xong mới báo ra ngoài
@@ -73,7 +80,7 @@ fun AppBottomSheet(
     ModalBottomSheet(
         onDismissRequest = { show = false },
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = containerColor,
         dragHandle = {
             BottomSheetDefaults.DragHandle(modifier = Modifier.padding(0.dp))
         },
@@ -85,14 +92,29 @@ fun AppBottomSheet(
 
         if (lazyContent != null) {
             val maxHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.85f).toDp() }
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight).imePadding().testTag("app-sheet-list"),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                item(key = "sheet-header", contentType = "header") { SheetHeader(title) }
-                lazyContent(close, expand)
-                if (imeVisible) item(key = "ime-space", contentType = "spacer") { Spacer(Modifier.height(extraSpace)) }
+            val list: @Composable (Modifier) -> Unit = { listModifier ->
+                LazyColumn(
+                    modifier = listModifier.fillMaxWidth().testTag("app-sheet-list"),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(lazyItemSpacing),
+                ) {
+                    item(key = "sheet-header", contentType = "header") { SheetHeader(title, titleAlignment) }
+                    lazyContent(close, expand)
+                    if (imeVisible && footer == null) {
+                        item(key = "ime-space", contentType = "spacer") { Spacer(Modifier.height(extraSpace)) }
+                    }
+                }
+            }
+            val bounded = Modifier.heightIn(max = maxHeight).imePadding()
+            if (footer == null) {
+                list(bounded)
+            } else {
+                Column(bounded.fillMaxWidth()) {
+                    list(Modifier.weight(1f, fill = false))
+                    Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                        footer { close {} }
+                    }
+                }
             }
         } else Column(
             modifier = Modifier
@@ -102,7 +124,7 @@ fun AppBottomSheet(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            SheetHeader(title = title)
+            SheetHeader(title, titleAlignment)
 
             content(close, expand)
 
@@ -117,16 +139,13 @@ fun AppBottomSheet(
 @Composable
 private fun SheetHeader(
     title: String,
-    modifier: Modifier = Modifier,
+    alignment: Alignment,
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-    ) {
+    Box(Modifier.fillMaxWidth()) {
         NormalText(
             label = title,
-            modifier = Modifier.align(Alignment.Center),
-            style = MaterialTheme.typography.titleSmall.copy(fontSize = 24.sp),
+            modifier = Modifier.align(alignment),
+            style = MaterialTheme.typography.titleLarge,
         )
     }
 }

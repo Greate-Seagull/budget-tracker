@@ -20,10 +20,8 @@ import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Một câu báo cho Snackbar. ViewModel không giữ Context nên chỉ gửi mã chuỗi, màn hình tự đổi ra chữ. */
@@ -44,9 +42,6 @@ class SettingsViewModel @Inject constructor(
     // không mất; không dùng rememberSaveable vì tệp có thể lớn hơn mức 1 MB mà Bundle chứa được.
     private val _pendingRestore = MutableStateFlow<BackupFile?>(null)
     val pendingRestore = _pendingRestore.asStateFlow()
-
-    // null = chưa đọc xong tệp cài đặt.
-    val themeMode = settings.themeMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Đếm trước khi mở hộp chọn tệp: không có gì để xuất thì báo luôn, khỏi tạo một tệp rỗng. */
     suspend fun countForExport(range: ExportRange): Int = csvExport.count(range)

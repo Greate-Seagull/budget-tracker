@@ -6,22 +6,13 @@ import kotlinx.serialization.Serializable
 data object Home
 
 @Serializable
-data object Stats
-
-@Serializable
-data object Budget
+data object MainTabs
 
 @Serializable
 data object Recurring
 
 @Serializable
-data class TransactionForm(val id: Long? = null)
-
-@Serializable
-object Transactions
-
-@Serializable
-data object Settings
+data class TransactionForm(val id: Long? = null, val duplicate: Boolean = false)
 
 @Serializable
 data object Categories

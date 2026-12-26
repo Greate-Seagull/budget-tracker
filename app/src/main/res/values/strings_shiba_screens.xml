@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shiba_back">Quay lại</string>
+    <string name="shiba_month">Tháng %1$d năm %2$d</string>
+    <string name="shiba_path">%1$s / %2$s</string>
+    <string name="shiba_month_summary">Tổng kết tháng</string>
+    <string name="shiba_month_balance">Số dư trong tháng</string>
+    <string name="shiba_total_income">Tổng thu</string>
+    <string name="shiba_total_expense">Tổng chi</string>
+    <string name="shiba_recent_transactions">Giao dịch gần đây</string>
+    <string name="shiba_no_month_transactions">Chưa có giao dịch trong tháng này</string>
+    <string name="shiba_view_transactions">Xem giao dịch</string>
+    <string name="shiba_filter_title">Bộ lọc giao dịch</string>
+    <string name="shiba_filter_subtitle">Kết hợp nhiều điều kiện</string>
+    <string name="shiba_filter_type">Loại giao dịch</string>
+    <string name="shiba_filter_any_type">Mọi loại giao dịch</string>
+    <string name="shiba_filter_any_category">Mọi danh mục</string>
+    <string name="shiba_filter_amount">Khoảng tiền</string>
+    <string name="shiba_filter_count">%1$d điều kiện đang bật</string>
+    <string name="shiba_filter_clear">Xóa bộ lọc</string>
+    <string name="shiba_remove_filter">Bỏ điều kiện %1$s</string>
+    <string name="shiba_recurring_path">Cài đặt / Lịch giao dịch</string>
+    <string name="shiba_up_next">Sắp tới</string>
+    <string name="shiba_no_active_rule">Chưa có quy tắc đang bật</string>
+    <string name="shiba_rules">Quy tắc của bạn</string>
+    <string name="shiba_rule_active">Đang bật</string>
+    <string name="shiba_rule_paused">Tạm dừng</string>
+    <string name="shiba_add_rule">Thêm quy tắc</string>
+    <string name="shiba_rule_day">Ngày %1$02d hằng tháng</string>
+    <string name="shiba_budget_alert">Cảnh báo hạn mức</string>
+    <string name="shiba_budget_used">Đã dùng %1$s hạn mức</string>
+    <string name="shiba_budget_remaining">Còn %1$s</string>
+    <string name="shiba_budget_over">Vượt %1$s</string>
+    <string name="shiba_budget_warning_80" formatted="false">Nhắc khi chạm 80%</string>
+    <string name="shiba_budget_warning_100" formatted="false">Nhắc khi chạm 100%</string>
+    <string name="shiba_budget_approaching">Sắp chạm hạn mức</string>
+    <string name="shiba_budget_reached">Đã chạm hoặc vượt hạn mức</string>
+    <string name="shiba_enabled">Bật</string>
+    <string name="shiba_disabled">Tắt</string>
+    <string name="shiba_view_budgets">Xem hạn mức</string>
+</resources>

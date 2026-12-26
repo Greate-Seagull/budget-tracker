@@ -1,5 +1,7 @@
 package com.lichsu.budget_tracker.data.settings
 
+import androidx.datastore.core.DataMigration
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.File
@@ -29,6 +31,25 @@ class SettingsStoreTest {
         openStore { assertEquals(ThemeMode.DARK, it.themeMode.first()) }
     }
 
+    @Test fun upgradeKeepsTheLocalShibaThemeAndHonorsLaterChanges() = runBlocking {
+        val legacyJob = Job()
+        try {
+            val legacy = createSettingsDataStore(CoroutineScope(Dispatchers.IO + legacyJob)) {
+                File(folder.root, "appearance.preferences_pb")
+            }
+            legacy.edit { it[stringPreferencesKey("theme")] = "DARK" }
+            val migrations = listOf(legacyThemeMigration(legacy))
+
+            openStore(migrations) {
+                assertEquals(ThemeMode.DARK, it.themeMode.first())
+                it.setThemeMode(ThemeMode.LIGHT)
+            }
+            openStore(migrations) { assertEquals(ThemeMode.LIGHT, it.themeMode.first()) }
+        } finally {
+            legacyJob.cancelAndJoin()
+        }
+    }
+
     @Test fun lastChoiceWins() = runBlocking {
         openStore {
             it.setThemeMode(ThemeMode.DARK)
@@ -56,10 +77,13 @@ class SettingsStoreTest {
     }
 
     /** Mỗi lần gọi như một lần mở app: DataStore chỉ cho một thể hiện mở một tệp, nên đóng hẳn rồi mới mở lại. */
-    private suspend fun openStore(block: suspend (SettingsStore) -> Unit) {
+    private suspend fun openStore(
+        migrations: List<DataMigration<Preferences>> = emptyList(),
+        block: suspend (SettingsStore) -> Unit,
+    ) {
         val job = Job()
         try {
-            block(SettingsStore(createSettingsDataStore(CoroutineScope(Dispatchers.IO + job)) { file }))
+            block(SettingsStore(createSettingsDataStore(CoroutineScope(Dispatchers.IO + job), migrations) { file }))
         } finally {
             job.cancelAndJoin()
         }

@@ -75,8 +75,12 @@ class TransactionsViewModel @Inject constructor(
             .map { list -> buildAmountStats(list.map { abs(it.amount) }) }
             .flowOn(Dispatchers.Default)
 
+    private val overview = combine(allTransactions, selectedMonth) { transactions, month ->
+        month to transactions.overview(month)
+    }.flowOn(Dispatchers.Default)
+
     val uiState: StateFlow<TransactionsUiState> =
-        combine(items, selectedMonth, categories, amounts) { list, month, cats, ams ->
+        combine(items, overview, categories, amounts) { list, (month, summary), cats, ams ->
             TransactionsUiState(
                 selectedMonth = month,
                 today = LocalDate.now(),
@@ -84,6 +88,7 @@ class TransactionsViewModel @Inject constructor(
                 categories = cats,
                 amounts = ams,
                 isLoading = false,
+                overview = summary,
             )
         }.stateIn(
             viewModelScope,

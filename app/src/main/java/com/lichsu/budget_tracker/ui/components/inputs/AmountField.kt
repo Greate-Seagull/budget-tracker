@@ -51,7 +51,7 @@ private fun AmountBox(
     container: Color,
 ) {
     val content = MaterialTheme.colorScheme.onPrimary
-    val textStyle = MaterialTheme.typography.titleLarge
+    val textStyle = MaterialTheme.typography.headlineLarge
 
     Row(
         modifier = Modifier

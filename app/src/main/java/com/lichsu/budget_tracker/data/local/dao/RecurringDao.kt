@@ -16,7 +16,7 @@ interface RecurringDao {
     @Query(
         """
         SELECT * FROM recurring_rules
-        WHERE lastGeneratedMonth IS NULL OR lastGeneratedMonth < :throughMonth
+        WHERE enabled = 1 AND (lastGeneratedMonth IS NULL OR lastGeneratedMonth < :throughMonth)
         ORDER BY id
         """,
     )

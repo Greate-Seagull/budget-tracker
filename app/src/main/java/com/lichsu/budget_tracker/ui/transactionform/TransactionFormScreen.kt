@@ -2,6 +2,7 @@ package com.lichsu.budget_tracker.ui.transactionform
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,10 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +38,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lichsu.budget_tracker.R
 import com.lichsu.budget_tracker.data.local.dao.BudgetUsage
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
+import com.lichsu.budget_tracker.domain.AmountError
+import com.lichsu.budget_tracker.ui.categories.CategoryBadge
 import com.lichsu.budget_tracker.ui.components.buttons.ChoosingButton
 import com.lichsu.budget_tracker.ui.components.buttons.IconButton
 import com.lichsu.budget_tracker.ui.components.buttons.PrimaryButton
@@ -56,6 +62,7 @@ fun TransactionFormRoute(
     viewModel: TransactionFormViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit = {},
     onNotFound: (message: String) -> Unit = {},
+    onDuplicate: (() -> Unit)? = null,
     onSaved: (List<BudgetUsage>) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,7 +87,8 @@ fun TransactionFormRoute(
         onNavigateBack = onNavigateBack,
         onSaved = viewModel::save,
         onDeleteConfirmed = viewModel::delete,
-        quickEntry = { if (!uiState.isEditing) QuickEntrySection(onFill = viewModel::fillFrom) }, // F13 (TV1)
+        quickEntry = { if (!uiState.isEditing) QuickEntrySection(onFill = viewModel::fillFrom) },
+        onDuplicate = onDuplicate,
     )
 }
 
@@ -94,6 +102,7 @@ private fun CollectFormEvents(
 ) {
     val currentOnNavigateBack by rememberUpdatedState(onNavigateBack)
     val currentOnNotFound by rememberUpdatedState(onNotFound)
+    val currentOnSaved by rememberUpdatedState(onSaved)
     val notFoundMessage = stringResource(R.string.form_not_found)
     val resources by rememberUpdatedState(LocalResources.current)
 
@@ -104,7 +113,7 @@ private fun CollectFormEvents(
 
                 TransactionFormEvent.Deleted -> currentOnNavigateBack()
 
-                is TransactionFormEvent.Saved -> onSaved(event.budgetWarnings)
+                is TransactionFormEvent.Saved -> currentOnSaved(event.budgetWarnings)
 
                 is TransactionFormEvent.Error ->
                     snackbarHostState.showSnackbar(resources.getString(event.messageRes))
@@ -126,6 +135,7 @@ fun TransactionFormScreen(
     onSaved: () -> Unit = {},
     onDeleteConfirmed: () -> Unit = {},
     quickEntry: @Composable () -> Unit = {},
+    onDuplicate: (() -> Unit)? = null,
 ) {
     BackHandler(onBack = onNavigateBack)
 
@@ -135,7 +145,7 @@ fun TransactionFormScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TransactionFormTopBar(
-                isEditing = uiState.isEditing,
+                uiState = uiState,
                 onNavigateBack = onNavigateBack,
                 onDeleteConfirmed = onDeleteConfirmed,
             )
@@ -143,27 +153,36 @@ fun TransactionFormScreen(
         bottomBar = {
             TransactionFormBottomBar(
                 isSaving = uiState.isSaving,
+                canSave = !uiState.isLoading,
                 onCancel = onNavigateBack,
                 onSave = onSaved,
             )
         },
     ) { innerPadding ->
-        TransactionFormContent(
-            uiState = uiState,
-            onTypeChanged = onTypeChanged,
-            onAmountChanged = onAmountChanged,
-            onCategoryChanged = onCategoryChanged,
-            onDateChanged = onDateChanged,
-            onNoteChanged = onNoteChanged,
-            quickEntry = quickEntry,
-            modifier = Modifier.padding(innerPadding),
-        )
+        if (uiState.isLoading) {
+            Box(
+                modifier = Modifier.padding(innerPadding).fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) { CircularProgressIndicator() }
+        } else {
+            TransactionFormContent(
+                uiState = uiState,
+                onTypeChanged = onTypeChanged,
+                onAmountChanged = onAmountChanged,
+                onCategoryChanged = onCategoryChanged,
+                onDateChanged = onDateChanged,
+                onNoteChanged = onNoteChanged,
+                quickEntry = quickEntry,
+                onDuplicate = onDuplicate.takeIf { uiState.isEditing && !uiState.isSaving },
+                modifier = Modifier.padding(innerPadding),
+            )
+        }
     }
 }
 
 @Composable
 private fun TransactionFormTopBar(
-    isEditing: Boolean,
+    uiState: TransactionFormUiState,
     onNavigateBack: () -> Unit,
     onDeleteConfirmed: () -> Unit,
 ) {
@@ -177,9 +196,17 @@ private fun TransactionFormTopBar(
     ) {
         IconButton(R.drawable.ic_back, onNavigateBack)
 
-        NormalText(if (isEditing) stringResource(R.string.form_title_edit) else stringResource(R.string.form_title_new))
+        NormalText(
+            stringResource(
+                when {
+                    uiState.isDuplicate -> R.string.form_title_duplicate
+                    uiState.isEditing -> R.string.form_title_edit
+                    else -> R.string.form_title_new
+                },
+            ),
+        )
 
-        if (isEditing) {
+        if (uiState.isEditing && !uiState.isLoading && !uiState.isSaving) {
             ConfirmDialog(title = stringResource(R.string.form_delete_title), onConfirmed = onDeleteConfirmed) { open ->
                 IconButton(R.drawable.ic_delete, onClick = open)
             }
@@ -192,6 +219,7 @@ private fun TransactionFormTopBar(
 @Composable
 private fun TransactionFormBottomBar(
     isSaving: Boolean,
+    canSave: Boolean,
     onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
@@ -213,7 +241,7 @@ private fun TransactionFormBottomBar(
             if (isSaving) stringResource(R.string.action_saving) else stringResource(R.string.action_save),
             onClick = onSave,
             modifier = Modifier.weight(1f),
-            enabled = !isSaving,
+            enabled = canSave && !isSaving,
         )
     }
 }
@@ -227,6 +255,7 @@ private fun TransactionFormContent(
     onDateChanged: (LocalDate) -> Unit,
     onNoteChanged: (String) -> Unit,
     quickEntry: @Composable () -> Unit,
+    onDuplicate: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -249,28 +278,48 @@ private fun TransactionFormContent(
         AmountField(
             value = uiState.amountText,
             onValueChange = onAmountChanged,
-            errorText = uiState.amountError?.name, // TODO: đổi sang chuỗi hiển thị cho người dùng
+            errorText = uiState.amountError?.let {
+                stringResource(
+                    when (it) {
+                        AmountError.EMPTY -> R.string.form_amount_required
+                        AmountError.INVALID -> R.string.form_amount_invalid
+                        AmountError.TOO_LARGE -> R.string.form_amount_too_large
+                        AmountError.NOT_POSITIVE -> R.string.form_amount_not_positive
+                    },
+                )
+            },
         )
 
-        CategoryField(uiState, onCategoryChanged)
+        CategoryField(uiState, onTypeChanged, onCategoryChanged)
         DateField(uiState.date, onDateChanged)
 
         NoteInput(note = uiState.note, onNoteChange = onNoteChanged)
+        if (onDuplicate != null) {
+            TextButton(onClick = onDuplicate) { Text(stringResource(R.string.form_duplicate_saved)) }
+        }
     }
 }
 
 @Composable
-private fun CategoryField(uiState: TransactionFormUiState, onSelected: (Long) -> Unit) {
+private fun CategoryField(
+    uiState: TransactionFormUiState,
+    onTypeChanged: (TransactionType) -> Unit,
+    onSelected: (Long) -> Unit,
+) {
+    val selected = uiState.selectedCategory
     CategoryPickerSheet(
         categories = uiState.categories,
+        type = uiState.type,
         selectedId = uiState.selectedCategoryId,
+        onTypeChanged = onTypeChanged,
         onSelected = onSelected,
     ) { open ->
         ChoosingButton(
             icon = R.drawable.ic_category,
             label = stringResource(R.string.form_category_label),
-            value = uiState.selectedCategory?.name ?: stringResource(R.string.form_category_placeholder),
+            value = selected?.name ?: stringResource(R.string.form_category_placeholder),
             errorText = if (uiState.categoryError) stringResource(R.string.form_category_error) else null,
+            leadingContent = if (selected != null) ({ CategoryBadge(selected, size = 36.dp) }) else null,
             onClick = open,
         )
     }

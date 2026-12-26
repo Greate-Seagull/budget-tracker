@@ -1,5 +1,7 @@
 package com.lichsu.budget_tracker
 
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -16,14 +18,23 @@ import com.lichsu.budget_tracker.data.local.entity.recurring.RecurringRuleEntity
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionEntity
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
 import com.lichsu.budget_tracker.data.repository.BudgetRepository
+import com.lichsu.budget_tracker.data.repository.RoomCategoryRepository
+import com.lichsu.budget_tracker.data.repository.RoomTransactionRepository
 import com.lichsu.budget_tracker.domain.RecurringProcessor
+import com.lichsu.budget_tracker.ui.transactionform.TransactionFormEvent
+import com.lichsu.budget_tracker.ui.transactionform.TransactionFormViewModel
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +42,68 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class Tv3DatabaseTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test fun transactionWritesRequireMatchingCategory() = runBlocking {
+        inMemoryDatabase().withOpenDatabase { db ->
+            val repo = RoomTransactionRepository(db)
+            val food = db.categoryDao().getByType(TransactionType.EXPENSE).first()
+            val income = db.categoryDao().getByType(TransactionType.INCOME).first()
+            val tx = expense(120_000, food.id, LocalDate.of(2026, 1, 1))
+            val wrongCategory = runCatching { repo.insert(tx.copy(categoryId = income.id)) }
+            assertTrue(wrongCategory.exceptionOrNull() is IllegalArgumentException)
+            assertTrue(repo.observeAll().first().isEmpty())
+
+            repo.insert(tx)
+            val saved = repo.observeAll().first().single().transaction
+            val wrongType = runCatching { repo.update(saved.copy(type = TransactionType.INCOME)) }
+            assertTrue(wrongType.exceptionOrNull() is IllegalArgumentException)
+            assertEquals(saved, repo.findById(saved.id))
+        }
+    }
+
+    @Test fun duplicateFormSavesNewTransactionAndPreservesOriginal() = runBlocking {
+        inMemoryDatabase().withOpenDatabase { db ->
+            val repo = RoomTransactionRepository(db)
+            val food = db.categoryDao().getByType(TransactionType.EXPENSE).first()
+            val today = LocalDate.now()
+            repo.insert(expense(120_000, food.id, today.minusDays(7)).copy(note = "Tiền ăn"))
+            val original = repo.observeAll().first().single().transaction
+
+            val form = withContext(Dispatchers.Main) {
+                TransactionFormViewModel(
+                    repo,
+                    RoomCategoryRepository(db.categoryDao()),
+                    BudgetRepository(db),
+                    SavedStateHandle(mapOf("id" to original.id, "duplicate" to true)),
+                )
+            }
+            try {
+                val draft = withTimeout(20_000) {
+                    form.uiState.first { !it.isLoading && it.selectedCategory != null }
+                }
+                assertEquals(today, draft.date)
+                assertEquals(original.note, draft.note)
+                assertEquals(original.amount.toString(), draft.amountText)
+                assertEquals(original, repo.observeAll().first().single().transaction)
+
+                withContext(Dispatchers.Main) {
+                    form.onTypeChanged(TransactionType.INCOME)
+                    assertNull(form.uiState.value.selectedCategoryId)
+                    assertTrue(form.uiState.value.categories.none { it.id == food.id })
+                    form.onTypeChanged(TransactionType.EXPENSE)
+                    form.onCategoryChanged(food.id)
+                    form.save()
+                }
+                assertTrue(withTimeout(20_000) { form.events.first() } is TransactionFormEvent.Saved)
+                val rows = repo.observeAll().first().map { it.transaction }
+                assertEquals(2, rows.size)
+                assertEquals(original, rows.single { it.id == original.id })
+                assertEquals(today, rows.single { it.id != original.id }.date)
+            } finally {
+                form.viewModelScope.cancel()
+            }
+        }
+    }
 
     @Test fun expenseWarningsOnlyFireOnRisingThresholdsAndTotalsUseTheSelectedMonth() = runBlocking {
         inMemoryDatabase().withOpenDatabase { db ->
@@ -89,6 +162,34 @@ class Tv3DatabaseTest {
         }
     }
 
+    @Test fun pausedRuleSkipsMissedOccurrencesWhenResumed() = runBlocking {
+        inMemoryDatabase().withOpenDatabase { db ->
+            val category = BudgetRepository(db).observeExpenseCategories().first().first()
+            val rules = db.recurringDao()
+            rules.insert(
+                RecurringRuleEntity(
+                    type = TransactionType.EXPENSE,
+                    amount = 50_000,
+                    categoryId = category.id,
+                    note = "Test",
+                    dayOfMonth = 5,
+                    lastGeneratedMonth = "2026-01",
+                ),
+            )
+            val id = rules.observeRules().first().single().id
+            val viewModel = com.lichsu.budget_tracker.ui.recurring.RecurringViewModel(db)
+            val processor = RecurringProcessor(db)
+            viewModel.setEnabled(id, false)
+            processor.process(YearMonth.of(2026, 3))
+            assertTrue(db.transactionDao().observeAll().first().isEmpty())
+
+            viewModel.setEnabled(id, true, today = LocalDate.of(2026, 3, 10))
+            processor.process(YearMonth.of(2026, 4))
+            val generated = db.transactionDao().observeAll().first().single().transaction
+            assertEquals(LocalDate.of(2026, 4, 5), generated.date)
+        }
+    }
+
     @Test fun migrationRetainsV1TransactionsAndSeedsCategories() = runBlocking {
         val file = "tv3-migration-test.db"
         context.deleteDatabase(file)
@@ -117,7 +218,7 @@ class Tv3DatabaseTest {
                 }).build()
             FrameworkSQLiteOpenHelperFactory().create(v1).use { it.writableDatabase }
             Room.databaseBuilder(context, AppDatabase::class.java, file)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_5, com.lichsu.budget_tracker.data.local.MIGRATION_5_6)
                 .build().withOpenDatabase { db ->
                     val transaction = db.transactionDao().findById(1)
                     assertEquals(123_000L, transaction?.amount)

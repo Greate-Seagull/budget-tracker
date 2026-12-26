@@ -12,6 +12,9 @@ data class CategoryTotal(
     val categoryName: String?,
     val colorHex: String?,
     val total: Long,
+    val iconKey: String?,
+    val categoryType: TransactionType?,
+    val isDefault: Boolean?,
 )
 
 data class TransactionTotal(val type: TransactionType, val total: Long)
@@ -24,10 +27,11 @@ data class MonthlyExpenseTotals(val current: Long, val previous: Long)
 interface StatsDao {
     @Query(
         """
-        SELECT c.id AS categoryId, c.name AS categoryName, c.colorHex, SUM(t.amount) AS total
+        SELECT c.id AS categoryId, c.name AS categoryName, c.colorHex, SUM(t.amount) AS total,
+               c.iconKey, c.type AS categoryType, c.isDefault
         FROM transactions t LEFT JOIN categories c ON t.categoryId = c.id
         WHERE t.type = :type AND t.date >= :start AND t.date < :endExclusive
-        GROUP BY c.id, c.name, c.colorHex
+        GROUP BY c.id, c.name, c.colorHex, c.iconKey, c.type, c.isDefault
         ORDER BY total DESC, categoryName, categoryId
         """,
     )

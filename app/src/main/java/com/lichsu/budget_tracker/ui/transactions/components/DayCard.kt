@@ -17,6 +17,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.lichsu.budget_tracker.R
+import com.lichsu.budget_tracker.ui.categories.CategoryBadge
+import com.lichsu.budget_tracker.ui.categories.CategoryUi
 import com.lichsu.budget_tracker.ui.components.layout.AmountText
 import com.lichsu.budget_tracker.ui.components.buttons.NormalRow
 import com.lichsu.budget_tracker.ui.components.text.NormalText
@@ -49,7 +51,7 @@ fun DayCard(
             day.items.forEach { tx ->
                 key(tx.id) {
                     AmountRow(
-                        label = tx.category.name,
+                        category = tx.category,
                         amount = tx.signedAmount,
                         style = MaterialTheme.typography.bodySmall,
                         numberFormat = numberFormat,
@@ -93,17 +95,19 @@ private fun DayHeader(
 
 @Composable
 private fun AmountRow(
-    label: String,
+    category: CategoryUi,
     amount: Long,
     style: TextStyle,
     numberFormat: NumberFormat,
     onClick: () -> Unit = {},
 ) {
     NormalRow(
-        leading = { NormalText(label = label, style = style) },
+        leading = { CategoryBadge(category, size = 30.dp) },
         trailing = { AmountText(amount, style, numberFormat) },
         onClick = onClick,
-    ) {}
+    ) {
+        NormalText(label = category.name, style = style)
+    }
 }
 
 @Composable

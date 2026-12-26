@@ -34,6 +34,9 @@ class RecurringProcessor @Inject constructor(private val db: AppDatabase) {
     }
 
     companion object {
+        internal fun occurrence(month: YearMonth, dayOfMonth: Int): LocalDate =
+            month.atDay(minOf(dayOfMonth, month.lengthOfMonth()))
+
         internal fun datesToGenerate(
             lastGenerated: YearMonth?,
             through: YearMonth,
@@ -44,7 +47,7 @@ class RecurringProcessor @Inject constructor(private val db: AppDatabase) {
             val start = lastGenerated?.plusMonths(1) ?: through
             return generateSequence(start) { month ->
                 if (month < through) month.plusMonths(1) else null
-            }.map { month -> month.atDay(minOf(dayOfMonth, month.lengthOfMonth())) }
+            }.map { month -> occurrence(month, dayOfMonth) }
         }
     }
 }

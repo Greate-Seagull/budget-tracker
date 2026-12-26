@@ -24,7 +24,7 @@ internal fun BudgetEntity.toBackup() = BudgetBackup(categoryId, limitAmount)
 internal fun BudgetBackup.toEntity() = BudgetEntity(categoryId, limitAmount)
 
 internal fun RecurringRuleEntity.toBackup() =
-    RecurringRuleBackup(id, type, amount, categoryId, note, dayOfMonth, lastGeneratedMonth)
+    RecurringRuleBackup(id, type, amount, categoryId, note, dayOfMonth, lastGeneratedMonth, enabled)
 
 internal fun RecurringRuleBackup.toEntity() =
-    RecurringRuleEntity(id, type, amount, categoryId, note, dayOfMonth, lastGeneratedMonth)
+    RecurringRuleEntity(id, type, amount, categoryId, note, dayOfMonth, lastGeneratedMonth, enabled)

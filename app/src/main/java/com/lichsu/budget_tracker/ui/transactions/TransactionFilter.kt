@@ -1,24 +1,24 @@
 package com.lichsu.budget_tracker.ui.transactions
 
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
-import com.lichsu.budget_tracker.domain.model.DatePreset
 import com.lichsu.budget_tracker.domain.model.DateRange
 import com.lichsu.budget_tracker.domain.removeDiacritics
-import java.time.LocalDate
 
 data class TransactionFilter(
     val types: Set<TransactionType> = emptySet(),
     val categoryIds: Set<Long> = emptySet(),
-    val dateRange: DateRange = DatePreset.THIS_YEAR.range(LocalDate.now()),
-    val amountRange: ClosedFloatingPointRange<Float>? = null,
+    val dateRange: DateRange? = null,
+    val amountRange: LongRange? = null,
 ) {
     fun accepts(tx: TransactionUi): Boolean =
         acceptsType(tx) && acceptsCategory(tx) && acceptsDate(tx) && acceptsAmount(tx)
 
     private fun acceptsType(tx: TransactionUi) = types.isEmpty() || tx.type in types
     private fun acceptsCategory(tx: TransactionUi) = categoryIds.isEmpty() || tx.category.id in categoryIds
-    private fun acceptsDate(tx: TransactionUi) = tx.date in dateRange.start..dateRange.end
-    private fun acceptsAmount(tx: TransactionUi) = amountRange?.contains(tx.amount.toFloat()) ?: true
+    private fun acceptsDate(tx: TransactionUi) =
+        dateRange?.let { tx.date in it.start..it.end } ?: true
+
+    private fun acceptsAmount(tx: TransactionUi) = amountRange?.contains(tx.amount) ?: true
 }
 
 /** Chuẩn hoá chuỗi người dùng nhập để so khớp với searchNote / searchCategory. */

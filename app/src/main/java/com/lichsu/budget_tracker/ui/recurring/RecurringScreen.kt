@@ -2,10 +2,15 @@ package com.lichsu.budget_tracker.ui.recurring
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -28,77 +33,144 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.Alignment
 import com.lichsu.budget_tracker.R
 import com.lichsu.budget_tracker.data.local.entity.categories.CategoryEntity
 import com.lichsu.budget_tracker.data.local.entity.recurring.RecurringRuleEntity
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
 import com.lichsu.budget_tracker.domain.AmountResult
 import com.lichsu.budget_tracker.domain.AmountValidator
-import com.lichsu.budget_tracker.ui.categories.CategoryUi
-import com.lichsu.budget_tracker.ui.components.FinanceCard
+import com.lichsu.budget_tracker.domain.RecurringProcessor
+import com.lichsu.budget_tracker.ui.categories.CategoryBadge
+import com.lichsu.budget_tracker.ui.categories.toUi
+import com.lichsu.budget_tracker.ui.categories.shibaCategoryColors
+import com.lichsu.budget_tracker.ui.components.ShibaPanel
+import com.lichsu.budget_tracker.ui.components.ShibaPrimaryButton
+import com.lichsu.budget_tracker.ui.components.ShibaScreenTitle
+import com.lichsu.budget_tracker.ui.components.ShibaSectionTitle
+import com.lichsu.budget_tracker.ui.components.ShibaStatus
+import com.lichsu.budget_tracker.ui.components.ShibaSticker
 import com.lichsu.budget_tracker.ui.components.buttons.ChoosingButton
-import com.lichsu.budget_tracker.ui.components.buttons.PrimaryButton
 import com.lichsu.budget_tracker.ui.components.inputs.SegmentedSwitch
 import com.lichsu.budget_tracker.ui.transactionform.components.CategoryPickerSheet
+import com.lichsu.budget_tracker.ui.transactions.ShibaDateFormat
 import com.lichsu.budget_tracker.util.MoneyFormat
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlin.coroutines.cancellation.CancellationException
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun RecurringScreen(viewModel: RecurringViewModel = hiltViewModel()) {
+fun RecurringScreen(onBack: () -> Unit, viewModel: RecurringViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deleting by remember { mutableStateOf(false) }
     var deleteFailed by rememberSaveable { mutableStateOf(false) }
+    var statusFailed by rememberSaveable { mutableStateOf(false) }
+    var updatingStatus by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val names = remember(state.categories) { state.categories.associate { it.id to it.name } }
+    val categoriesById = remember(state.categories) { state.categories.associateBy { it.id } }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+    val today = LocalDate.now()
+    val upcoming = remember(state.rules, today) {
+        state.rules.asSequence().filter { it.enabled }.map { it to nextOccurrence(it, today) }.minByOrNull { it.second }
+    }
+    Column(
+        Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp),
     ) {
-        if (!state.loaded) {
-            item { CircularProgressIndicator() }
-        } else {
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             item {
-                PrimaryButton(
-                    label = stringResource(R.string.tv3_add_recurring),
-                    onClick = { editingId = 0L },
-                    modifier = Modifier.fillMaxWidth(),
+                ShibaScreenTitle(
+                    stringResource(R.string.tv3_recurring),
+                    stringResource(R.string.shiba_recurring_path),
+                    onBack = onBack,
                 )
             }
-            if (state.rules.isEmpty()) {
+            if (!state.loaded) {
+                item { CircularProgressIndicator() }
+            } else {
                 item {
-                    FinanceCard {
-                        Text(stringResource(R.string.tv3_recurring_empty), style = MaterialTheme.typography.bodyLarge)
-                        Text(stringResource(R.string.tv3_recurring_empty_detail))
+                    val palette = shibaCategoryColors()
+                    ShibaPanel(color = palette.tint) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(stringResource(R.string.shiba_up_next), color = palette.accent, fontWeight = FontWeight.Bold)
+                                if (upcoming == null) Text(stringResource(R.string.shiba_no_active_rule))
+                                else {
+                                    val (rule, date) = upcoming
+                                    Text(ruleName(rule, categoriesById[rule.categoryId]), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                    Text("${date.format(ShibaDateFormat)}, ${MoneyFormat.vnd(rule.amount)}")
+                                }
+                            }
+                            ShibaSticker(R.drawable.shiba_bell, Modifier.size(76.dp))
+                        }
+                    }
+                }
+                item { ShibaSectionTitle(stringResource(R.string.shiba_rules)) }
+                if (statusFailed) item { Text(stringResource(R.string.tv3_save_failed), color = MaterialTheme.colorScheme.error) }
+                if (state.rules.isEmpty()) {
+                    item { ShibaPanel { Text(stringResource(R.string.tv3_recurring_empty_detail)) } }
+                }
+                items(state.rules, key = { it.id }, contentType = { "rule" }) { rule ->
+                    val category = categoriesById[rule.categoryId]
+                    ShibaPanel {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(ruleName(rule, category), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.shiba_rule_day, rule.dayOfMonth), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    "${stringResource(rule.type.labelRes)} · ${MoneyFormat.vnd(rule.amount)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            ShibaStatus(
+                                stringResource(if (rule.enabled) R.string.shiba_rule_active else R.string.shiba_rule_paused),
+                                rule.enabled,
+                            ) {
+                                if (!updatingStatus) {
+                                    updatingStatus = true
+                                    statusFailed = false
+                                    scope.launch {
+                                        try {
+                                            viewModel.setEnabled(rule.id, !rule.enabled)
+                                        } catch (exception: CancellationException) {
+                                            throw exception
+                                        } catch (_: Exception) {
+                                            statusFailed = true
+                                        } finally {
+                                            updatingStatus = false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        FlowRow(verticalArrangement = Arrangement.Center) {
+                            TextButton(onClick = { editingId = rule.id }) { Text(stringResource(R.string.tv3_edit)) }
+                            TextButton(onClick = {
+                                deleteFailed = false
+                                deletingId = rule.id
+                            }) { Text(stringResource(R.string.tv3_delete)) }
+                        }
                     }
                 }
             }
-            items(state.rules, key = { it.id }, contentType = { "rule" }) { rule ->
-                FinanceCard {
-                    Text(
-                        rule.note.ifBlank {
-                            names[rule.categoryId] ?: stringResource(R.string.tv3_uncategorized)
-                        },
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(stringResource(rule.type.labelRes) + " · " + MoneyFormat.vnd(rule.amount))
-                    Text(stringResource(R.string.tv3_recurring_day, rule.dayOfMonth))
-                    Row {
-                        TextButton(onClick = { editingId = rule.id }) { Text(stringResource(R.string.tv3_edit)) }
-                        TextButton(onClick = {
-                            deleteFailed = false
-                            deletingId = rule.id
-                        }) { Text(stringResource(R.string.tv3_delete)) }
-                    }
-                }
-            }
+        }
+        if (state.loaded) {
+            ShibaPrimaryButton(stringResource(R.string.shiba_add_rule), { editingId = 0L }, Modifier.padding(bottom = 6.dp))
         }
     }
 
@@ -153,6 +225,16 @@ fun RecurringScreen(viewModel: RecurringViewModel = hiltViewModel()) {
 }
 
 @Composable
+private fun ruleName(rule: RecurringRuleEntity, category: CategoryEntity?): String =
+    rule.note.ifBlank { category?.name ?: stringResource(R.string.tv3_uncategorized) }
+
+private fun nextOccurrence(rule: RecurringRuleEntity, today: LocalDate): LocalDate {
+    val month = YearMonth.from(today)
+    val upcoming = RecurringProcessor.occurrence(month, rule.dayOfMonth)
+    return if (upcoming >= today) upcoming else RecurringProcessor.occurrence(month.plusMonths(1), rule.dayOfMonth)
+}
+
+@Composable
 private fun RecurringDialog(
     existing: RecurringRuleEntity?,
     categories: List<CategoryEntity>,
@@ -169,11 +251,14 @@ private fun RecurringDialog(
 
     val scope = rememberCoroutineScope()
     val type = TransactionType.valueOf(typeName)
-    val options = categories.filter { it.type == type }.map {
-        CategoryUi(
-            it.id,
-            it.name,
-        )
+    val options = remember(categories, type) {
+        categories.filter { it.type == type }.sortedBy { it.isDefault }.map(CategoryEntity::toUi)
+    }
+    fun changeType(value: TransactionType) {
+        if (!saving && value != type) {
+            typeName = value.name
+            categoryId = null
+        }
     }
     val selected = options.find { it.id == categoryId }
     val amount = (AmountValidator.validate(amountText) as? AmountResult.Valid)?.value
@@ -191,17 +276,19 @@ private fun RecurringDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SegmentedSwitch(TransactionType.entries, type, { value ->
-                    if (!saving && value != type) {
-                        typeName = value.name
-                        categoryId = null
-                    }
-                }, labelRes = { it.labelRes })
-                CategoryPickerSheet(options, categoryId, { categoryId = it }) { open ->
+                SegmentedSwitch(TransactionType.entries, type, ::changeType, labelRes = { it.labelRes })
+                CategoryPickerSheet(
+                    categories = options,
+                    type = type,
+                    selectedId = categoryId,
+                    onTypeChanged = ::changeType,
+                    onSelected = { categoryId = it },
+                ) { open ->
                     ChoosingButton(
                         icon = R.drawable.ic_category,
                         label = stringResource(R.string.tv3_category),
                         value = selected?.name ?: stringResource(R.string.tv3_select),
+                        leadingContent = if (selected != null) ({ CategoryBadge(selected, size = 36.dp) }) else null,
                         onClick = { if (!saving) open() },
                     )
                 }

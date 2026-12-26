@@ -2,34 +2,28 @@ package com.lichsu.budget_tracker.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +36,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -51,15 +44,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lichsu.budget_tracker.R
 import com.lichsu.budget_tracker.data.backup.CsvExportResult
 import com.lichsu.budget_tracker.data.backup.ExportRange
+import com.lichsu.budget_tracker.data.settings.ThemeMode
+import com.lichsu.budget_tracker.ui.categories.shibaCategoryColors
+import com.lichsu.budget_tracker.ui.components.ShibaIllustrationRow
+import com.lichsu.budget_tracker.ui.components.ShibaPanelShape
+import com.lichsu.budget_tracker.ui.components.ShibaSticker
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.launch
 
 /** Một dòng trong Cài đặt. */
 private data class SettingsEntry(
-    val icon: ImageVector,
     @param:StringRes val title: Int,
     @param:StringRes val detail: Int,
+    @param:DrawableRes val artwork: Int,
     val onClick: () -> Unit,
 )
 
@@ -69,13 +67,16 @@ private data class SettingsEntry(
  */
 @Composable
 fun SettingsScreen(
+    themeMode: ThemeMode,
     onOpenCategories: () -> Unit,
     onOpenRecurring: () -> Unit,
     onMessage: (String) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
+    tabActive: Boolean = true,
 ) {
     val resources by rememberUpdatedState(LocalResources.current)
     val scope = rememberCoroutineScope()
+    var showThemeDialog by rememberSaveable { mutableStateOf(false) }
     var showExportDialog by rememberSaveable { mutableStateOf(false) }
     // Khoảng đã chọn, chờ hộp chọn tệp trả về. Dùng rememberSaveable vì khi hộp chọn tệp (một Activity khác)
     // đang mở, hệ thống có thể hủy Activity của app; lúc quay lại vẫn phải biết người dùng chọn tháng nào.
@@ -113,7 +114,7 @@ fun SettingsScreen(
         }
     }
 
-    if (showExportDialog) {
+    if (tabActive && showExportDialog) {
         // remember trong nhánh if: mỗi lần mở hộp thoại lấy lại tháng hiện tại.
         ExportCsvDialog(
             currentMonth = remember { YearMonth.now() },
@@ -130,8 +131,10 @@ fun SettingsScreen(
         uri?.let(viewModel::openBackup)
     }
     val pendingRestore by viewModel.pendingRestore.collectAsStateWithLifecycle()
-    pendingRestore?.let { file ->
-        RestoreBackupDialog(file = file, onConfirm = viewModel::confirmRestore, onDismiss = viewModel::cancelRestore)
+    if (tabActive) {
+        pendingRestore?.let { file ->
+            RestoreBackupDialog(file = file, onConfirm = viewModel::confirmRestore, onDismiss = viewModel::cancelRestore)
+        }
     }
 
     val showMessage by rememberUpdatedState(onMessage)
@@ -139,10 +142,7 @@ fun SettingsScreen(
         viewModel.messages.collect { showMessage(resources.getString(it.text, *it.args)) }
     }
 
-    // F10. Hộp thoại đang mở vẫn còn sau khi xoay màn hình.
-    var showThemeDialog by rememberSaveable { mutableStateOf(false) }
-    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-    if (showThemeDialog) {
+    if (tabActive && showThemeDialog) {
         ThemeModeDialog(
             current = themeMode,
             onSelect = {
@@ -155,7 +155,7 @@ fun SettingsScreen(
 
     // Nạp dữ liệu mẫu và xóa toàn bộ dữ liệu: đều thay hết dữ liệu hiện tại nên phải hỏi trước.
     var showSampleDialog by rememberSaveable { mutableStateOf(false) }
-    if (showSampleDialog) {
+    if (tabActive && showSampleDialog) {
         LoadSampleDialog(
             onConfirm = {
                 showSampleDialog = false
@@ -165,7 +165,7 @@ fun SettingsScreen(
         )
     }
     var showClearDialog by rememberSaveable { mutableStateOf(false) }
-    if (showClearDialog) {
+    if (tabActive && showClearDialog) {
         ClearDataDialog(
             onConfirm = {
                 showClearDialog = false
@@ -177,40 +177,82 @@ fun SettingsScreen(
 
     val groups = listOf(
         R.string.tv1_settings_group_manage to listOf(
-            SettingsEntry(Icons.Default.Category, R.string.tv1_categories, R.string.tv1_settings_categories_detail, onOpenCategories),
-            SettingsEntry(Icons.Default.Repeat, R.string.tv1_settings_recurring, R.string.tv1_settings_recurring_detail, onOpenRecurring),
+            SettingsEntry(
+                R.string.tv1_categories, R.string.tv1_settings_categories_detail,
+                artwork = R.drawable.shiba_settings_categories, onClick = onOpenCategories,
+            ),
+            SettingsEntry(
+                R.string.tv1_settings_recurring, R.string.tv1_settings_recurring_detail,
+                artwork = R.drawable.shiba_settings_recurring, onClick = onOpenRecurring,
+            ),
         ),
         R.string.tv1_settings_group_data to listOf(
-            SettingsEntry(Icons.Default.TableChart, R.string.tv1_settings_export_csv, R.string.tv1_settings_export_csv_detail) {
+            SettingsEntry(
+                R.string.tv1_settings_export_csv, R.string.tv1_settings_export_csv_detail,
+                artwork = R.drawable.shiba_settings_csv,
+            ) {
                 showExportDialog = true
             },
-            SettingsEntry(Icons.Default.Backup, R.string.tv1_settings_backup, R.string.tv1_settings_backup_detail) {
+            SettingsEntry(
+                R.string.tv1_settings_backup, R.string.tv1_settings_backup_detail,
+                artwork = R.drawable.shiba_settings_backup,
+            ) {
                 createBackup.launch("budget-backup-${LocalDate.now()}.json")
             },
-            SettingsEntry(Icons.Default.Restore, R.string.tv1_settings_restore, R.string.tv1_settings_restore_detail) {
+            SettingsEntry(
+                R.string.tv1_settings_restore, R.string.tv1_settings_restore_detail,
+                artwork = R.drawable.shiba_settings_restore,
+            ) {
                 openBackup.launch(BACKUP_MIMES)
             },
-            SettingsEntry(Icons.Default.AutoAwesome, R.string.tv1_settings_sample_data, R.string.tv1_settings_sample_data_detail) {
+            SettingsEntry(
+                R.string.tv1_settings_sample_data, R.string.tv1_settings_sample_data_detail,
+                artwork = R.drawable.shiba_settings_sample,
+            ) {
                 showSampleDialog = true
             },
-            SettingsEntry(Icons.Default.DeleteForever, R.string.tv1_settings_clear_data, R.string.tv1_settings_clear_data_detail) {
+            SettingsEntry(
+                R.string.tv1_settings_clear_data, R.string.tv1_settings_clear_data_detail,
+                artwork = R.drawable.shiba_settings_clear,
+            ) {
                 showClearDialog = true
-            },
-        ),
-        R.string.tv1_settings_group_display to listOf(
-            SettingsEntry(Icons.Default.Palette, R.string.tv1_settings_theme, themeMode?.labelRes ?: R.string.tv1_settings_theme_detail) {
-                showThemeDialog = true
             },
         ),
     )
 
-    // Thanh tab nổi (PR #6) vẽ đè lên đáy nội dung: chừa thêm chỗ để cuộn được dòng cuối lên trên thanh.
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 20.dp + FLOATING_BAR_CLEARANCE + bottomInset),
+        contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        item(key = "theme") {
+            Surface(
+                onClick = { showThemeDialog = true },
+                modifier = Modifier.fillMaxWidth(),
+                shape = ShibaPanelShape,
+                color = shibaCategoryColors().idleTab,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ) {
+                ShibaIllustrationRow(
+                    drawable = R.drawable.shiba_tab_settings,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                ) {
+                    Text(stringResource(R.string.tv1_settings_theme), style = MaterialTheme.typography.titleLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(themeMode.labelRes),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = shibaCategoryColors().accent,
+                        )
+                    }
+                }
+            }
+        }
         groups.forEach { (header, entries) ->
             item(key = header) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -226,14 +268,14 @@ fun SettingsScreen(
 private fun SettingsGroup(entries: List<SettingsEntry>) {
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = ShibaPanelShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondary,
-            contentColor = MaterialTheme.colorScheme.onSecondary,
+            containerColor = shibaCategoryColors().card,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ),
-        shape = MaterialTheme.shapes.medium,
     ) {
         entries.forEachIndexed { index, entry ->
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.12f))
+            if (index > 0) HorizontalDivider(color = shibaCategoryColors().outline)
             SettingsRow(entry)
         }
     }
@@ -245,11 +287,16 @@ private fun SettingsRow(entry: SettingsEntry) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = entry.onClick)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(entry.icon, contentDescription = null)
+        ShibaSticker(
+            entry.artwork,
+            Modifier.size(48.dp)
+                .background(shibaCategoryColors().idleTab, RoundedCornerShape(13.dp))
+                .padding(3.dp),
+        )
         Column(Modifier.weight(1f)) {
             Text(stringResource(entry.title), style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(entry.detail), style = MaterialTheme.typography.bodySmall)
@@ -262,6 +309,3 @@ private const val JSON_MIME = "application/json"
 
 // Nhiều trình quản lý tệp không biết đuôi .json, báo nó là văn bản hoặc octet-stream; chỉ lọc JSON thì tệp bị mờ.
 private val BACKUP_MIMES = arrayOf(JSON_MIME, "text/plain", "application/octet-stream")
-
-// Chiều cao thanh tab nổi (68.dp) + lề trên dưới 2 × 6.dp, xem ui/navigation/FloatingBottomBar.kt.
-private val FLOATING_BAR_CLEARANCE = 80.dp

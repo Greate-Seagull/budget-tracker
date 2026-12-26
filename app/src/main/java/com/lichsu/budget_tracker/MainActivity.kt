@@ -14,6 +14,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.lichsu.budget_tracker.data.repository.BudgetAlertPreferences
+import com.lichsu.budget_tracker.data.repository.BudgetAlertSettings
 import com.lichsu.budget_tracker.domain.RecurringProcessor
 import com.lichsu.budget_tracker.ui.navigation.AppNavHost
 import com.lichsu.budget_tracker.ui.settings.ThemeViewModel
@@ -27,6 +29,7 @@ import kotlin.coroutines.cancellation.CancellationException
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var recurringProcessor: RecurringProcessor
+    @Inject lateinit var alerts: BudgetAlertPreferences
     private val themeViewModel: ThemeViewModel by viewModels()
     private var contentReady = false
 
@@ -35,6 +38,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val themeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
+            val budgetAlerts by alerts.settings.collectAsStateWithLifecycle(initialValue = BudgetAlertSettings())
             // null: chưa đọc xong tệp cài đặt (rất nhanh). Chưa vẽ gì để màn hình khỏi nháy từ sáng sang tối.
             themeMode?.let { mode ->
                 val darkTheme = mode.isDark(isSystemInDarkTheme())
@@ -45,7 +49,7 @@ class MainActivity : ComponentActivity() {
                     onDispose { }
                 }
                 BudgetTrackerTheme(darkTheme = darkTheme) {
-                    AppNavHost()
+                    AppNavHost(themeMode = mode, budgetAlerts = budgetAlerts, onToggleBudgetAlert = alerts::toggle)
                 }
             }
         }

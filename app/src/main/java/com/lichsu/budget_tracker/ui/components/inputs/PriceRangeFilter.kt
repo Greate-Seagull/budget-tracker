@@ -33,7 +33,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lichsu.budget_tracker.R
-import kotlin.math.roundToInt
+import com.lichsu.budget_tracker.domain.AmountValidator
+import com.lichsu.budget_tracker.domain.sanitizeAmountDigits
+import kotlin.math.roundToLong
 
 private val ThumbSize = 16.dp
 private val HistogramHeight = 110.dp
@@ -42,18 +44,21 @@ private val HistogramHeight = 110.dp
 @Composable
 fun PriceRangeFilter(
     histogram: List<Int>,                         // số lượng item trong từng khoảng giá
-    valueRange: ClosedFloatingPointRange<Float>,  // giới hạn tổng
-    value: ClosedFloatingPointRange<Float>,       // khoảng đang chọn
-    onValueChange: (ClosedFloatingPointRange<Float>) -> Unit,
+    valueRange: LongRange,                        // giới hạn biểu đồ và thanh trượt
+    value: LongRange,                             // khoảng tiền chính xác
+    onValueChange: (LongRange) -> Unit,
     modifier: Modifier = Modifier,
     currency: String = stringResource(R.string.currency_symbol),
 ) {
     val scheme = MaterialTheme.colorScheme
-    val span = valueRange.endInclusive - valueRange.start
-    // span = 0 khi chỉ có một mức giá -> tránh chia cho 0 (NaN)
-    fun fractionOf(v: Float) = if (span > 0f) (v - valueRange.start) / span else 0f
-    val startFraction = fractionOf(value.start)
-    val endFraction = fractionOf(value.endInclusive)
+    val span = valueRange.last - valueRange.first
+    fun fractionOf(v: Long): Float =
+        if (span > 0) ((v.coerceIn(valueRange) - valueRange.first).toDouble() / span).toFloat() else 0f
+
+    fun amountAt(fraction: Float): Long = valueRange.first + (fraction.toDouble() * span).roundToLong()
+
+    val startFraction = fractionOf(value.first)
+    val endFraction = fractionOf(value.last)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -74,9 +79,15 @@ fun PriceRangeFilter(
             )
 
             RangeSlider(
-                value = value,
-                onValueChange = onValueChange,
-                valueRange = valueRange,
+                value = startFraction..endFraction,
+                onValueChange = { fractions ->
+                    // Chỉ đổi đầu khoảng mà người dùng kéo; giữ nguyên số đã nhập ở đầu còn lại.
+                    val start = if (fractions.start == startFraction) value.first else amountAt(fractions.start)
+                    val end = if (fractions.endInclusive == endFraction) value.last else amountAt(fractions.endInclusive)
+                    if (start <= end && (start != value.first || end != value.last)) onValueChange(start..end)
+                },
+                valueRange = 0f..1f,
+                enabled = span > 0,
                 modifier = Modifier.fillMaxWidth(),
                 startThumb = { PriceThumb(ThumbSize) },
                 endThumb = { PriceThumb(ThumbSize) },
@@ -91,7 +102,6 @@ fun PriceRangeFilter(
             )
 
             PriceInputs(
-                valueRange = valueRange,
                 value = value,
                 currency = currency,
                 onValueChange = onValueChange,
@@ -102,10 +112,9 @@ fun PriceRangeFilter(
 
 @Composable
 private fun PriceInputs(
-    valueRange: ClosedFloatingPointRange<Float>,
-    value: ClosedFloatingPointRange<Float>,
+    value: LongRange,
     currency: String,
-    onValueChange: (ClosedFloatingPointRange<Float>) -> Unit,
+    onValueChange: (LongRange) -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -113,10 +122,10 @@ private fun PriceInputs(
     ) {
         PriceField(
             label = stringResource(R.string.price_min),
-            value = value.start,
+            value = value.first,
             currency = currency,
-            isValid = { it in valueRange.start..value.endInclusive },
-            onCommit = { onValueChange(it..value.endInclusive) },
+            isValid = { it in 0..value.last },
+            onCommit = { onValueChange(it..value.last) },
             modifier = Modifier.weight(1f),
         )
         Box(
@@ -127,10 +136,10 @@ private fun PriceInputs(
         )
         PriceField(
             label = stringResource(R.string.price_max),
-            value = value.endInclusive,
+            value = value.last,
             currency = currency,
-            isValid = { it in value.start..valueRange.endInclusive },
-            onCommit = { onValueChange(value.start..it) },
+            isValid = { it in value.first..AmountValidator.MAX_AMOUNT },
+            onCommit = { onValueChange(value.first..it) },
             modifier = Modifier.weight(1f),
         )
     }
@@ -173,29 +182,30 @@ private fun PriceTrack(
 @Composable
 private fun PriceField(
     label: String,
-    value: Float,
+    value: Long,
     currency: String,
-    isValid: (Float) -> Boolean,
-    onCommit: (Float) -> Unit,
+    isValid: (Long) -> Boolean,
+    onCommit: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var text by remember(value) { mutableStateOf(value.roundToInt().toString()) }
+    var text by remember(value) { mutableStateOf(value.toString()) }
 
     OutlinedTextField(
         value = text,
         onValueChange = { input ->
-            val digits = input.filter(Char::isDigit).take(9)
+            val digits = sanitizeAmountDigits(input)
             text = digits
-            digits.toFloatOrNull()?.takeIf(isValid)?.let(onCommit)
+            digits.toLongOrNull()?.takeIf(isValid)?.let(onCommit)
         },
         label = { Text(label) },
         prefix = { Text(currency) },
+        isError = text.isNotEmpty() && text.toLongOrNull()?.let(isValid) != true,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         shape = MaterialTheme.shapes.medium,
         modifier = modifier.onFocusChanged {
             // Rời ô nhập thì trả về giá trị hợp lệ gần nhất
-            if (!it.isFocused) text = value.roundToInt().toString()
+            if (!it.isFocused) text = value.toString()
         },
     )
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -25,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.lichsu.budget_tracker.R
+import com.lichsu.budget_tracker.ui.components.ShibaSticker
 
 /**
  * Xóa toàn bộ dữ liệu, hai bước xác nhận (SPEC §7): bước 1 nói rõ sẽ mất gì, bước 2 hỏi lại lần cuối.
@@ -42,6 +44,7 @@ internal fun ClearDataDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = { ShibaSticker(R.drawable.shiba_settings_clear, Modifier.size(56.dp)) },
         title = { Text(stringResource(if (lastStep) R.string.tv1_clear_title_last else R.string.tv1_clear_title)) },
         text = {
             // Cuộn được để ô đánh dấu không bị cắt khi màn hình nằm ngang hoặc chữ to.

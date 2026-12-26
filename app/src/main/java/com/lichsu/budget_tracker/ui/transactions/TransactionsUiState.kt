@@ -12,6 +12,7 @@ data class TransactionsUiState(
     val categories: List<CategoryUi> = emptyList(),
     val amounts: AmountStats = AmountStats.Empty,
     val isLoading: Boolean = true,
+    val overview: MonthOverview = MonthOverview(),
 ) {
     val isEmpty: Boolean get() = !isLoading && items.isEmpty()
 
@@ -20,4 +21,25 @@ data class TransactionsUiState(
         .filterIsInstance<TransactionListItem.MonthItem>()
         .firstOrNull { it.month == selectedMonth }
         ?.total ?: 0L
+}
+
+data class MonthOverview(
+    val income: Long = 0,
+    val expense: Long = 0,
+    val latest: TransactionUi? = null,
+)
+
+internal fun List<TransactionUi>.overview(month: YearMonth): MonthOverview {
+    var income = 0L
+    var expense = 0L
+    var latest: TransactionUi? = null
+    for (transaction in this) {
+        if (YearMonth.from(transaction.date) != month) continue
+        if (transaction.signedAmount >= 0) income += transaction.amount else expense += transaction.amount
+        val previous = latest
+        if (previous == null || transaction.date > previous.date ||
+            (transaction.date == previous.date && transaction.id > previous.id)
+        ) latest = transaction
+    }
+    return MonthOverview(income, expense, latest)
 }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_icon_food">Ăn uống</string>
+    <string name="category_icon_transport">Di chuyển</string>
+    <string name="category_icon_shopping">Mua sắm</string>
+    <string name="category_icon_home">Nhà ở</string>
+    <string name="category_icon_entertainment">Giải trí</string>
+    <string name="category_icon_education">Học tập</string>
+    <string name="category_icon_health">Sức khỏe</string>
+    <string name="category_icon_salary">Lương</string>
+    <string name="category_icon_bonus">Thưởng</string>
+    <string name="category_icon_allowance">Trợ cấp</string>
+    <string name="category_icon_other">Khác</string>
+    <string name="category_icon_coffee">Cà phê</string>
+    <string name="category_icon_bills">Hóa đơn</string>
+    <string name="category_icon_electricity">Tiền điện</string>
+    <string name="category_icon_phone">Điện thoại</string>
+    <string name="category_icon_travel">Du lịch</string>
+    <string name="category_icon_sport">Thể thao</string>
+    <string name="category_icon_beauty">Làm đẹp</string>
+    <string name="category_icon_pets">Thú cưng</string>
+    <string name="category_icon_child">Trẻ em</string>
+    <string name="category_icon_gift">Quà tặng</string>
+    <string name="category_icon_savings">Tiết kiệm</string>
+    <string name="category_icon_bank">Ngân hàng</string>
+    <string name="category_icon_work">Công việc</string>
+</resources>

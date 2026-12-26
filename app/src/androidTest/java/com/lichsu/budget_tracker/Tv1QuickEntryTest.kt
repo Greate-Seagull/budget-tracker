@@ -171,7 +171,7 @@ class Tv1QuickEntryTest {
         onSpeech: ActivityResultRegistry.(Int, Intent) -> Unit = { _, _ -> error("không mong mở hộp thoại giọng nói") },
     ): TransactionFormViewModel {
         val form = TransactionFormViewModel(
-            RoomTransactionRepository(db.transactionDao()),
+            RoomTransactionRepository(db),
             RoomCategoryRepository(db.categoryDao()),
             BudgetRepository(db),
             SavedStateHandle(),

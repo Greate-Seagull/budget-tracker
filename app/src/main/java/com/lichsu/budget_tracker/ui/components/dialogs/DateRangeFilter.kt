@@ -52,14 +52,15 @@ private fun DatePreset.label(): String = when (this) {
 
 @Composable
 fun DateRangeFilter(
-    value: DateRange,
-    onValueChange: (DateRange) -> Unit,
+    value: DateRange?,
+    onValueChange: (DateRange?) -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
     today: LocalDate = remember { LocalDate.now() },
 ) {
     var showPicker by remember { mutableStateOf(false) }
     val activePreset = DatePreset.entries.firstOrNull { it.range(today) == value }
+    val pickerRange = value ?: DatePreset.THIS_MONTH.range(today)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -69,6 +70,8 @@ fun DateRangeFilter(
 
         DatePresetChips(
             active = activePreset,
+            isUnrestricted = value == null,
+            onClear = { onValueChange(null) },
             onSelect = { onValueChange(it.range(today)) },
         )
 
@@ -80,7 +83,7 @@ fun DateRangeFilter(
 
         if (showPicker) {
             DateRangePickerDialog(
-                initial = value,
+                initial = pickerRange,
                 onDismiss = { showPicker = false },
                 onConfirm = {
                     onValueChange(it)
@@ -92,8 +95,20 @@ fun DateRangeFilter(
 }
 
 @Composable
-private fun DatePresetChips(active: DatePreset?, onSelect: (DatePreset) -> Unit) {
+private fun DatePresetChips(
+    active: DatePreset?,
+    isUnrestricted: Boolean,
+    onClear: () -> Unit,
+    onSelect: (DatePreset) -> Unit,
+) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            ChoiceChip(
+                selected = isUnrestricted,
+                onClick = onClear,
+                content = { NormalText(stringResource(R.string.date_preset_all)) },
+            )
+        }
         items(DatePreset.entries) { preset ->
             ChoiceChip(
                 selected = preset == active,
@@ -106,7 +121,7 @@ private fun DatePresetChips(active: DatePreset?, onSelect: (DatePreset) -> Unit)
 
 /** Hai ô Từ / Đến chỉ để hiển thị; bấm vào bất kỳ đâu sẽ mở picker. */
 @Composable
-private fun DateRangeFields(value: DateRange, pickerOpen: Boolean, onClick: () -> Unit) {
+private fun DateRangeFields(value: DateRange?, pickerOpen: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
@@ -116,9 +131,9 @@ private fun DateRangeFields(value: DateRange, pickerOpen: Boolean, onClick: () -
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            DateBox(stringResource(R.string.date_from), value.start, pickerOpen, Modifier.weight(1f))
+            DateBox(stringResource(R.string.date_from), value?.start, pickerOpen, Modifier.weight(1f))
             Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp))
-            DateBox(stringResource(R.string.date_to), value.end, pickerOpen, Modifier.weight(1f))
+            DateBox(stringResource(R.string.date_to), value?.end, pickerOpen, Modifier.weight(1f))
         }
         Box(
             Modifier
@@ -131,7 +146,7 @@ private fun DateRangeFields(value: DateRange, pickerOpen: Boolean, onClick: () -
 @Composable
 private fun DateBox(
     label: String,
-    date: LocalDate,
+    date: LocalDate?,
     active: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -144,7 +159,11 @@ private fun DateBox(
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(date.format(DateBoxFormatter), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+            Text(
+                date?.format(DateBoxFormatter) ?: stringResource(R.string.date_pick_placeholder),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+            )
         }
     }
 }
