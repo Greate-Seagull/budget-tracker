@@ -8,8 +8,12 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
 import com.lichsu.budget_tracker.ui.categories.CategoryUi
@@ -17,9 +21,14 @@ import com.lichsu.budget_tracker.ui.transactions.TransactionFilter
 import com.lichsu.budget_tracker.ui.transactions.TransactionUi
 import com.lichsu.budget_tracker.ui.transactions.TransactionsScreen
 import com.lichsu.budget_tracker.ui.transactions.TransactionsUiState
+import com.lichsu.budget_tracker.ui.transactions.filterBy
+import com.lichsu.budget_tracker.ui.transactions.overview
 import com.lichsu.budget_tracker.ui.transactions.toListItems
+import com.lichsu.budget_tracker.util.formatAmount
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -83,5 +92,73 @@ class TransactionHistoryScrollTest {
 
         compose.onNodeWithText(previousMonth.month.getDisplayName(TextStyle.SHORT, locale)).performClick()
         assertMonthIsDisplayed(previousMonth)
+    }
+
+    @Test fun incomeAndExpenseShortcutsKeepTheirTypeWhenSwitchingMonths() {
+        val month = YearMonth.of(2020, 8)
+        val previousMonth = month.minusMonths(1)
+        val transactions = listOf(month, previousMonth).flatMapIndexed { monthIndex, transactionMonth ->
+            TransactionType.entries.mapIndexed { typeIndex, type ->
+                val amount = (monthIndex + 1) * (typeIndex + 1) * 1_000_000L
+                TransactionUi(
+                    id = (monthIndex * 2 + typeIndex + 1).toLong(),
+                    type = type,
+                    date = transactionMonth.atDay(15),
+                    category = CategoryUi(typeIndex.toLong() + 1, "$type $transactionMonth"),
+                    amount = amount,
+                    signedAmount = if (type == TransactionType.INCOME) amount else -amount,
+                    searchNote = "",
+                    searchCategory = "",
+                )
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        var selected by mutableStateOf(month)
+        var filter by mutableStateOf(TransactionFilter())
+        lateinit var locale: Locale
+
+        compose.setContent {
+            locale = LocalLocale.current.platformLocale
+            MaterialTheme {
+                TransactionsScreen(
+                    uiState = TransactionsUiState(
+                        selectedMonth = selected,
+                        today = LocalDate.now(),
+                        items = transactions.filterBy("", filter).toListItems(),
+                        isLoading = false,
+                        overview = transactions.overview(selected),
+                    ),
+                    filter = filter,
+                    query = "",
+                    onFilterApplied = { filter = it },
+                    onQueryChange = {},
+                    onMonthSelected = { selected = it },
+                    onAddTransaction = {},
+                    onModifyTransaction = {},
+                )
+            }
+        }
+
+        val shortcuts = listOf(
+            Triple(TransactionType.INCOME, R.string.shiba_total_income, R.string.category_group_income),
+            Triple(TransactionType.EXPENSE, R.string.shiba_total_expense, R.string.category_group_expense),
+        )
+        for ((type, shortcut, chip) in shortcuts) {
+            compose.runOnIdle { selected = month }
+            compose.onNodeWithText(context.getString(shortcut)).performScrollTo().performClick()
+            val chipLabel = context.getString(chip)
+            compose.onNodeWithText(chipLabel).assertIsDisplayed()
+            compose.runOnIdle { assertEquals(TransactionFilter(types = setOf(type)), filter) }
+
+            compose.onNodeWithText(previousMonth.month.getDisplayName(TextStyle.SHORT, locale)).performClick()
+            compose.onNodeWithText("$type $previousMonth").assertIsDisplayed()
+            val previousTotal = transactions.single { it.type == type && YearMonth.from(it.date) == previousMonth }.signedAmount
+            compose.onAllNodesWithText(formatAmount(previousTotal, NumberFormat.getInstance(locale)))
+                .onFirst().assertIsDisplayed()
+
+            compose.onNodeWithContentDescription(context.getString(R.string.shiba_remove_filter, chipLabel)).performClick()
+            compose.runOnIdle { assertEquals(TransactionFilter(), filter) }
+            compose.onNodeWithContentDescription(context.getString(R.string.shiba_back)).performClick()
+        }
     }
 }

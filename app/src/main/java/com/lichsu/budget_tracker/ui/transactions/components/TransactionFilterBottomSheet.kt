@@ -1,6 +1,7 @@
 package com.lichsu.budget_tracker.ui.transactions.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -192,17 +194,31 @@ private fun FilterRow(label: String, value: String, expanded: Boolean, onToggle:
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FilterConditions(draft: TransactionFilter, categories: List<CategoryUi>, onChange: (TransactionFilter) -> Unit) {
-    if (draft.conditionCount == 0) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        draft.types.forEach { type ->
-            FilterPill(filterTypeLabel(type)) { onChange(draft.copy(types = draft.types - type)) }
+internal fun FilterConditions(
+    filter: TransactionFilter,
+    categories: List<CategoryUi>,
+    singleLine: Boolean = false,
+    onChange: (TransactionFilter) -> Unit,
+) {
+    if (filter.conditionCount == 0) return
+    val pills: @Composable () -> Unit = {
+        filter.types.forEach { type ->
+            FilterPill(filterTypeLabel(type)) { onChange(filter.copy(types = filter.types - type)) }
         }
-        categories.filter { it.id in draft.categoryIds }.forEach { category ->
-            FilterPill(category.name) { onChange(draft.copy(categoryIds = draft.categoryIds - category.id)) }
+        categories.filter { it.id in filter.categoryIds }.forEach { category ->
+            FilterPill(category.name) { onChange(filter.copy(categoryIds = filter.categoryIds - category.id)) }
         }
-        if (draft.dateRange != null) FilterPill(dateLabel(draft)) { onChange(draft.copy(dateRange = null)) }
-        if (draft.amountRange != null) FilterPill(amountLabel(draft)) { onChange(draft.copy(amountRange = null)) }
+        if (filter.dateRange != null) FilterPill(dateLabel(filter)) { onChange(filter.copy(dateRange = null)) }
+        if (filter.amountRange != null) FilterPill(amountLabel(filter)) { onChange(filter.copy(amountRange = null)) }
+    }
+    if (singleLine) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            pills()
+        }
+    } else {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            pills()
+        }
     }
 }
 

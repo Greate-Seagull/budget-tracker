@@ -23,9 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lichsu.budget_tracker.R
-import com.lichsu.budget_tracker.domain.model.DateRange
 import com.lichsu.budget_tracker.ui.components.layout.MonthSwitcher
 import com.lichsu.budget_tracker.ui.transactions.components.EmptyTransactions
+import com.lichsu.budget_tracker.ui.transactions.components.FilterConditions
 import com.lichsu.budget_tracker.ui.transactions.components.MonthSummary
 import com.lichsu.budget_tracker.ui.transactions.components.TransactionList
 import com.lichsu.budget_tracker.ui.transactions.components.TransactionsTopBar
@@ -78,12 +78,7 @@ fun TransactionsScreen(
             onEdit = onModifyTransaction,
             onOpenHistory = { type ->
                 onQueryChange("")
-                onFilterApplied(
-                    if (type == null) TransactionFilter() else TransactionFilter(
-                        types = setOf(type),
-                        dateRange = DateRange(uiState.selectedMonth.atDay(1), uiState.selectedMonth.atEndOfMonth()),
-                    ),
-                )
+                onFilterApplied(TransactionFilter(types = setOfNotNull(type)))
                 showHistory = true
             },
         )
@@ -111,6 +106,8 @@ fun TransactionsScreen(
     ) { inner ->
         TransactionsContent(
             uiState = uiState,
+            filter = filter,
+            onFilterApplied = onFilterApplied,
             onMonthSelected = onMonthSelected,
             onAddTransaction = onAddTransaction,
             onModifyTransaction = onModifyTransaction,
@@ -122,6 +119,8 @@ fun TransactionsScreen(
 @Composable
 private fun TransactionsContent(
     uiState: TransactionsUiState,
+    filter: TransactionFilter,
+    onFilterApplied: (TransactionFilter) -> Unit,
     onMonthSelected: (YearMonth) -> Unit,
     onAddTransaction: () -> Unit,
     onModifyTransaction: (Long) -> Unit,
@@ -136,6 +135,7 @@ private fun TransactionsContent(
     ) {
         MonthSummary(uiState.monthTotal)
         MonthSwitcher(selected = uiState.selectedMonth, onSelected = onMonthSelected)
+        FilterConditions(filter, uiState.categories, singleLine = true, onChange = onFilterApplied)
         when {
             uiState.isLoading -> { /* Tải khá nhanh */ }
             uiState.isEmpty -> EmptyTransactions(onAdd = onAddTransaction)

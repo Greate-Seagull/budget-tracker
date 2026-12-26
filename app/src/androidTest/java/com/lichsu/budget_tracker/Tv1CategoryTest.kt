@@ -11,6 +11,7 @@ import com.lichsu.budget_tracker.data.local.DEFAULT_CATEGORIES
 import com.lichsu.budget_tracker.data.local.MIGRATION_1_2
 import com.lichsu.budget_tracker.data.local.MIGRATION_2_3
 import com.lichsu.budget_tracker.data.local.MIGRATION_3_5
+import com.lichsu.budget_tracker.data.local.MIGRATION_5_6
 import com.lichsu.budget_tracker.data.local.entity.categories.CategoryEntity
 import com.lichsu.budget_tracker.data.local.entity.recurring.RecurringRuleEntity
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionEntity
@@ -124,7 +125,7 @@ class Tv1CategoryTest {
         try {
             createVersion2Database(file)
             Room.databaseBuilder(context, AppDatabase::class.java, file)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_5, MIGRATION_5_6)
                 .build().useDb { db ->
                     // Mở được tức là Room đã so schema sau MIGRATION_2_3 và khớp với entity.
                     val all = db.categoryDao().observeAll().first()
