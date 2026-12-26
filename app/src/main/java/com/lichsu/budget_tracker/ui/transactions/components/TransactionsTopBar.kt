@@ -6,17 +6,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.lichsu.budget_tracker.R
 import com.lichsu.budget_tracker.domain.model.AmountStats
 import com.lichsu.budget_tracker.ui.categories.CategoryUi
 import com.lichsu.budget_tracker.ui.components.inputs.ExpandableSearchButton
-import com.lichsu.budget_tracker.ui.components.buttons.IconButton
 import com.lichsu.budget_tracker.ui.components.inputs.SearchExpandDirection
 import com.lichsu.budget_tracker.ui.transactions.TransactionFilter
 
@@ -28,6 +28,7 @@ fun TransactionsTopBar(
     amounts: AmountStats,
     filter: TransactionFilter,
     onFilterApplied: (TransactionFilter) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -38,7 +39,9 @@ fun TransactionsTopBar(
             .statusBarsPadding()
             .padding(top = 12.dp, start = 20.dp, end = 20.dp, bottom = 8.dp),
     ) {
-        IconButton(rememberVectorPainter(Icons.Filled.BarChart))
+        androidx.compose.material3.IconButton(onClick = onBack) {
+            androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.shiba_back))
+        }
 
         ExpandableSearchButton(
             query = query,
@@ -53,10 +56,9 @@ fun TransactionsTopBar(
             applied = filter,
             onApply = onFilterApplied,
         ) { open ->
-            IconButton(
-                icon = rememberVectorPainter(Icons.Filled.FilterList),
-                onClick = open,
-            )
+            androidx.compose.material3.IconButton(onClick = open) {
+                androidx.compose.material3.Icon(Icons.Filled.FilterList, stringResource(R.string.shiba_filter_title))
+            }
         }
     }
 }

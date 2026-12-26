@@ -92,6 +92,11 @@ class BackupManagerTest {
         }
     }
 
+    @Test fun pausedRecurringRuleSurvivesBackup() {
+        val paused = valid.copy(recurringRules = valid.recurringRules.map { it.copy(enabled = false) })
+        assertValid(paused, BackupManager.encode(paused))
+    }
+
     @Test fun missingFieldInsideARowIsInvalid() {
         val root = Json.parseToJsonElement(BackupManager.encode(valid)).jsonObject
         listOf("categories", "transactions", "budgets", "recurringRules").forEach { table ->

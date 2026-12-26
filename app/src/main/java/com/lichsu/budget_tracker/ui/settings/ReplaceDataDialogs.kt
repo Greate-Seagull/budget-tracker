@@ -1,17 +1,23 @@
 package com.lichsu.budget_tracker.ui.settings
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lichsu.budget_tracker.R
 import com.lichsu.budget_tracker.data.backup.BackupFile
+import com.lichsu.budget_tracker.ui.components.ShibaSticker
 
 /** F08: cho xem trong tệp có gì và hỏi trước khi thay toàn bộ dữ liệu hiện tại. [file] đã được kiểm xong. */
 @Composable
@@ -20,6 +26,7 @@ internal fun RestoreBackupDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) = ReplaceDataDialog(
+    artwork = R.drawable.shiba_settings_restore,
     title = stringResource(R.string.tv1_restore_title),
     message = stringResource(
         R.string.tv1_restore_summary,
@@ -39,6 +46,7 @@ internal fun LoadSampleDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) = ReplaceDataDialog(
+    artwork = R.drawable.shiba_settings_sample,
     title = stringResource(R.string.tv1_sample_title),
     message = stringResource(R.string.tv1_sample_message),
     confirmLabel = stringResource(R.string.tv1_sample_confirm),
@@ -48,6 +56,7 @@ internal fun LoadSampleDialog(
 
 @Composable
 private fun ReplaceDataDialog(
+    @DrawableRes artwork: Int,
     title: String,
     message: String,
     confirmLabel: String,
@@ -56,9 +65,10 @@ private fun ReplaceDataDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = { ShibaSticker(artwork, Modifier.size(56.dp)) },
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(message)
                 Text(stringResource(R.string.tv1_restore_warning))
             }

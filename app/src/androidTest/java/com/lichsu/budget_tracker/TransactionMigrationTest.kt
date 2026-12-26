@@ -45,7 +45,7 @@ class TransactionMigrationTest {
                 }).build()
             FrameworkSQLiteOpenHelperFactory().create(config).use { it.writableDatabase }
             val db = Room.databaseBuilder(context, AppDatabase::class.java, file)
-                .addMigrations(MIGRATION_3_5, MIGRATION_4_5).build()
+                .addMigrations(MIGRATION_3_5, MIGRATION_4_5, MIGRATION_5_6).build()
             try {
                 val transactions = db.transactionDao().observeAll().first()
                 assertEquals(3, transactions.size)
@@ -70,6 +70,7 @@ class TransactionMigrationTest {
                 val rule = db.recurringDao().observeRules().first().single()
                 assertEquals(7L, rule.id)
                 assertEquals("2026-11", rule.lastGeneratedMonth)
+                assertEquals(true, rule.enabled)
                 assertEquals(31, rule.dayOfMonth)
                 db.openHelper.readableDatabase.query("PRAGMA foreign_key_check").use { assertEquals(0, it.count) }
             } finally { db.close() }

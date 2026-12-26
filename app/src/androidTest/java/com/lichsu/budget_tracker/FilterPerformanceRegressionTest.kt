@@ -23,9 +23,9 @@ class FilterPerformanceRegressionTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val initialFilter = TransactionFilter()
         val applied = mutableStateOf(initialFilter)
-        val expense = context.getString(R.string.transaction_expense)
+        val expense = context.getString(R.string.category_group_expense)
         val apply = context.getString(R.string.action_apply)
-        val reset = context.getString(R.string.action_reset)
+        val reset = context.getString(R.string.shiba_filter_clear)
         compose.setContent {
             MaterialTheme {
                 TransactionFilterBottomSheet(
@@ -38,22 +38,24 @@ class FilterPerformanceRegressionTest {
             }
         }
         compose.onNodeWithText("Open filter").performClick()
+        compose.onNodeWithText(context.getString(R.string.shiba_filter_type)).performClick()
         compose.onNodeWithText(expense).performClick()
-        compose.onNodeWithTag("app-sheet-list").performScrollToNode(hasText("Category 25"))
-        compose.onNodeWithText("Category 25").performClick()
+        val categoryTitle = context.getString(R.string.filter_category)
+        compose.onNodeWithText(categoryTitle).performScrollTo().performClick()
+        compose.onNodeWithText("Category 25").performScrollTo().performClick()
+        compose.onNodeWithText(categoryTitle).performScrollTo().performClick()
         val dateTitle = context.getString(R.string.filter_date)
         compose.onNodeWithTag("app-sheet-list").performScrollToNode(hasText(dateTitle))
         compose.onNodeWithText(dateTitle).performTouchInput { click() }
         compose.onNodeWithText(context.getString(R.string.date_from)).assertExists()
         compose.onNodeWithText(dateTitle).performTouchInput { click() }
         compose.onNodeWithText(context.getString(R.string.date_from)).assertDoesNotExist()
-        val amountTitle = context.getString(R.string.filter_price_range)
+        val amountTitle = context.getString(R.string.shiba_filter_amount)
         compose.onNodeWithTag("app-sheet-list").performScrollToNode(hasText(amountTitle))
         compose.onNodeWithText(amountTitle).performTouchInput { click() }
         compose.onNodeWithText(context.getString(R.string.price_min)).assertExists()
         compose.onNodeWithText(amountTitle).performTouchInput { click() }
         compose.onNodeWithText(context.getString(R.string.price_min)).assertDoesNotExist()
-        compose.onNodeWithTag("app-sheet-list").performScrollToNode(hasText(apply))
         compose.onNodeWithText(apply).performClick()
         compose.runOnIdle {
             assertEquals(setOf(TransactionType.EXPENSE), applied.value.types)
@@ -63,7 +65,6 @@ class FilterPerformanceRegressionTest {
         }
         compose.waitForIdle()
         compose.onNodeWithText("Open filter").performClick()
-        compose.onNodeWithTag("app-sheet-list").performScrollToNode(hasText(reset))
         compose.onNodeWithText(reset).performClick()
         compose.onNodeWithText(apply).performClick()
         compose.runOnIdle { assertEquals(TransactionFilter(), applied.value) }

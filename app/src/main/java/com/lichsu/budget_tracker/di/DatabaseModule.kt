@@ -10,6 +10,7 @@ import com.lichsu.budget_tracker.data.local.MIGRATION_1_2
 import com.lichsu.budget_tracker.data.local.MIGRATION_2_3
 import com.lichsu.budget_tracker.data.local.MIGRATION_3_5
 import com.lichsu.budget_tracker.data.local.MIGRATION_4_5
+import com.lichsu.budget_tracker.data.local.MIGRATION_5_6
 import com.lichsu.budget_tracker.data.local.dao.CategoryDao
 import com.lichsu.budget_tracker.data.local.dao.TransactionDao
 import dagger.Module
@@ -27,7 +28,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "budget.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_5, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_5, MIGRATION_4_5, MIGRATION_5_6)
             .addCallback(DEFAULT_CATEGORIES)
 //            .addCallback((object : RoomDatabase.Callback() {
 //                override fun onCreate(db: SupportSQLiteDatabase) {

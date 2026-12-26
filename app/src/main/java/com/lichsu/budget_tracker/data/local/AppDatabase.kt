@@ -21,7 +21,7 @@ import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionEntit
         BudgetEntity::class,
         RecurringRuleEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)

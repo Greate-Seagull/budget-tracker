@@ -8,7 +8,7 @@ import java.time.LocalDate
 data class TransactionFormUiState(
     // Domain data
     val type: TransactionType = TransactionType.EXPENSE,
-    val categories: List<CategoryUi> = emptyList(),
+    internal val categoriesByType: Map<TransactionType, List<CategoryUi>> = emptyMap(),
     /** Chỉ chứa chữ số ("1250000"); dấu chấm chỉ là phần hiển thị. */
     val amountText: String = "",
     val selectedCategoryId: Long? = null,
@@ -16,10 +16,15 @@ data class TransactionFormUiState(
     val note: String = "",
     // UI data
     val isEditing: Boolean = false,
+    val isDuplicate: Boolean = false,
+    val isLoading: Boolean = false,
     val amountError: AmountError? = null,
     val categoryError: Boolean = false,
     val isSaving: Boolean = false,
 ) {
+    val categories: List<CategoryUi>
+        get() = categoriesByType[type].orEmpty()
+
     val selectedCategory: CategoryUi?
         get() = categories.find { it.id == selectedCategoryId }
 }

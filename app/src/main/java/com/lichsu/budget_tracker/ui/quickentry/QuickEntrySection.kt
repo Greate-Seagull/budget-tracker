@@ -7,16 +7,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,9 +33,12 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.lichsu.budget_tracker.R
 import com.lichsu.budget_tracker.data.repository.QuickEntryDraft
+import com.lichsu.budget_tracker.ui.categories.shibaCategoryColors
+import com.lichsu.budget_tracker.ui.components.ShibaSticker
 import kotlinx.coroutines.launch
 
 internal const val QUICK_ENTRY_TAG = "quick-entry"
@@ -107,7 +111,7 @@ fun QuickEntrySection(
         },
         modifier = Modifier.fillMaxWidth().testTag(QUICK_ENTRY_TAG),
         label = { Text(stringResource(R.string.tv1_quick_title)) },
-        leadingIcon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
+        leadingIcon = { ShibaSticker(R.drawable.shiba_quick_entry, Modifier.size(40.dp)) },
         // Ô trống thì nút là micro, có chữ thì là nút điền: mỗi lúc chỉ một việc có ích.
         trailingIcon = {
             if (text.isBlank()) {
@@ -127,5 +131,9 @@ fun QuickEntrySection(
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { fill(text) }),
         shape = MaterialTheme.shapes.medium,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = shibaCategoryColors().tint,
+            unfocusedContainerColor = shibaCategoryColors().tint,
+        ),
     )
 }

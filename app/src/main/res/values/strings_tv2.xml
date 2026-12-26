@@ -39,6 +39,10 @@
 
     <!-- Bộ lọc: khoảng ngày -->
     <string name="date_preset_today">Hôm nay</string>
+    <string name="date_preset_all">Mọi ngày</string>
+    <string name="date_pick_placeholder">Chọn ngày</string>
+    <string name="price_all">Mọi số tiền</string>
+    <string name="price_clear_filter">Bỏ lọc số tiền</string>
     <string name="date_preset_yesterday">Hôm qua</string>
     <string name="date_preset_last_7">7 ngày qua</string>
     <string name="date_preset_last_30">30 ngày qua</string>
@@ -56,6 +60,12 @@
     <!-- ===== Form giao dịch ===== -->
     <string name="form_title_new">Ghi giao dịch</string>
     <string name="form_title_edit">Sửa giao dịch</string>
+    <string name="form_title_duplicate">Sao chép giao dịch</string>
+    <string name="form_duplicate_saved">Sao chép bản đã lưu</string>
+    <string name="form_amount_required">Vui lòng nhập số tiền</string>
+    <string name="form_amount_invalid">Số tiền chỉ được chứa chữ số</string>
+    <string name="form_amount_too_large">Số tiền tối đa là 100.000.000.000 đ</string>
+    <string name="form_amount_not_positive">Số tiền phải lớn hơn 0 đ</string>
     <string name="form_category_label">Phân loại</string>
     <string name="form_category_placeholder">Chọn ngay</string>
     <string name="form_category_error">Vui lòng chọn danh mục</string>
@@ -68,6 +78,10 @@
 
     <!-- ===== Chọn danh mục ===== -->
     <string name="category_picker_title">Chọn danh mục</string>
+    <string name="category_picker_close">Đóng</string>
+    <string name="category_picker_selection">Danh mục đang chọn</string>
+    <string name="category_group_expense">Chi</string>
+    <string name="category_group_income">Thu</string>
     <string name="category_search_placeholder">Tìm danh mục</string>
     <string name="category_not_found">Không tìm thấy</string>
 </resources>

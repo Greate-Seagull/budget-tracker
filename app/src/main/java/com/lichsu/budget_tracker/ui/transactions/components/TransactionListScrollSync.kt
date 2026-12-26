@@ -9,9 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.platform.LocalDensity
 import com.lichsu.budget_tracker.ui.transactions.TransactionListItem
-import com.lichsu.budget_tracker.ui.transactions.indexOfMonthLabel
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import java.time.YearMonth
@@ -45,6 +43,8 @@ internal fun SyncMonthWithScroll(
     listState: LazyListState,
     items: List<TransactionListItem>,
     selectedMonth: YearMonth,
+    monthIndex: Int,
+    monthOffset: Int,
     centerPx: Int,
     onMonthChanged: (YearMonth) -> Unit,
 ) {
@@ -55,8 +55,6 @@ internal fun SyncMonthWithScroll(
 
     // true khi chính code đang cuộn (do chọn tháng ở picker)
     var isProgrammaticScroll by remember { mutableStateOf(false) }
-    val labelSizePx = with(LocalDensity.current) { MonthLabelDefaults.Height.roundToPx() }
-
     // Cuộn tay: tháng của card gần giữa màn hình nhất được chọn
     LaunchedEffect(listState) {
         snapshotFlow {
@@ -70,21 +68,18 @@ internal fun SyncMonthWithScroll(
     }
 
     // Chọn tháng ở picker -> cuộn để nhãn tháng nằm ở đầu màn hình
-    LaunchedEffect(selectedMonth, items) {
-        if (listState.isScrollInProgress) return@LaunchedEffect
+    LaunchedEffect(selectedMonth, items, monthOffset) {
+        if (monthIndex < 0 || listState.isScrollInProgress) return@LaunchedEffect
         if (listState.centerMonth(items, currentCenter) == selectedMonth) return@LaunchedEffect
-        val index = items.indexOfMonthLabel(selectedMonth)
-        if (index < 0) return@LaunchedEffect
-
-        val info = listState.layoutInfo
-        val free = info.viewportSize.height -
-                info.beforeContentPadding - info.afterContentPadding - labelSizePx
+        if (listState.layoutInfo.visibleItemsInfo.any { it.index == monthIndex && it.offset == -monthOffset }) {
+            return@LaunchedEffect
+        }
 
         isProgrammaticScroll = true
         try {
-            listState.animateScrollToItem(index, scrollOffset = -free)
+            listState.scrollToItem(monthIndex, scrollOffset = monthOffset)
         } finally {
-            isProgrammaticScroll = false   // chạy cả khi animation bị người dùng chạm vào hủy
+            isProgrammaticScroll = false
         }
     }
 }

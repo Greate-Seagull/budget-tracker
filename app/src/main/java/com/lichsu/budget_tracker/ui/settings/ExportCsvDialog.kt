@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -27,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lichsu.budget_tracker.R
 import com.lichsu.budget_tracker.data.backup.ExportRange
+import com.lichsu.budget_tracker.ui.components.ShibaSticker
 import java.time.YearMonth
 
 /** F07: hỏi xuất một tháng (mặc định [currentMonth]) hay tất cả, rồi mới mở hộp chọn nơi lưu. */
@@ -47,6 +49,7 @@ internal fun ExportCsvDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = { ShibaSticker(R.drawable.shiba_settings_csv, Modifier.size(60.dp)) },
         title = { Text(stringResource(R.string.tv1_settings_export_csv)) },
         text = {
             // selectableGroup: TalkBack đọc hai lựa chọn như một nhóm nút radio.

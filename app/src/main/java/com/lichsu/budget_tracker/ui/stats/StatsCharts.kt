@@ -1,5 +1,6 @@
 package com.lichsu.budget_tracker.ui.stats
 
+import android.view.MotionEvent
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -24,14 +25,15 @@ import com.github.mikephil.charting.formatter.ValueFormatter
 import com.lichsu.budget_tracker.R
 import com.lichsu.budget_tracker.data.local.dao.CategoryTotal
 import com.lichsu.budget_tracker.data.local.dao.DailyTotal
+import com.lichsu.budget_tracker.ui.categories.shibaCategoryColors
 import com.lichsu.budget_tracker.util.MoneyFormat
 import java.time.YearMonth
 import kotlin.math.roundToLong
 
 @Composable
 internal fun CategoryPieChart(categories: List<CategoryTotal>, colors: List<Color>, total: Long) {
-    val foreground = MaterialTheme.colorScheme.onSecondary.toArgb()
-    val background = MaterialTheme.colorScheme.secondary.toArgb()
+    val foreground = MaterialTheme.colorScheme.onSurface.toArgb()
+    val background = shibaCategoryColors().card.toArgb()
     val label = stringResource(R.string.tv3_by_category)
     val totalText = MoneyFormat.vnd(total)
     val data = remember(categories, colors, label, total) {
@@ -43,7 +45,10 @@ internal fun CategoryPieChart(categories: List<CategoryTotal>, colors: List<Colo
     AndroidView(
         modifier = Modifier.fillMaxWidth().height(224.dp),
         factory = { context ->
-            PieChart(context).apply {
+            // Charts are read-only. Let the surrounding screen handle drags.
+            object : PieChart(context) {
+                override fun dispatchTouchEvent(event: MotionEvent): Boolean = false
+            }.apply {
                 legend.isEnabled = false
                 description.isEnabled = false
                 setDrawEntryLabels(false)
@@ -67,7 +72,7 @@ internal fun CategoryPieChart(categories: List<CategoryTotal>, colors: List<Colo
 
 @Composable
 internal fun DailyBarChart(month: YearMonth, daily: List<DailyTotal>) {
-    val textColor = MaterialTheme.colorScheme.onSecondary.toArgb()
+    val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
     val barColor = MaterialTheme.colorScheme.primary.toArgb()
     val label = stringResource(R.string.tv3_daily_totals)
     val daysInMonth = month.lengthOfMonth()
@@ -82,7 +87,9 @@ internal fun DailyBarChart(month: YearMonth, daily: List<DailyTotal>) {
     AndroidView(
         modifier = Modifier.fillMaxWidth().height(230.dp),
         factory = { context ->
-            BarChart(context).apply {
+            object : BarChart(context) {
+                override fun dispatchTouchEvent(event: MotionEvent): Boolean = false
+            }.apply {
                 description.isEnabled = false
                 legend.isEnabled = false
                 axisRight.isEnabled = false

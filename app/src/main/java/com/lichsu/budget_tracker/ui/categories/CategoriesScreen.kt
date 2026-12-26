@@ -1,5 +1,6 @@
 package com.lichsu.budget_tracker.ui.categories
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,21 +38,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lichsu.budget_tracker.R
 import com.lichsu.budget_tracker.data.local.DEFAULT_CATEGORY_NAME
 import com.lichsu.budget_tracker.data.local.entity.categories.CategoryEntity
-import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
 import com.lichsu.budget_tracker.ui.components.buttons.PrimaryButton
-import com.lichsu.budget_tracker.ui.components.inputs.SegmentedSwitch
 import com.lichsu.budget_tracker.ui.settings.SubScreenScaffold
 import kotlinx.coroutines.launch
 
@@ -91,12 +88,10 @@ fun CategoriesScreen(onBack: () -> Unit, viewModel: CategoriesViewModel = hiltVi
         },
     ) {
         Column(Modifier.fillMaxSize()) {
-            SegmentedSwitch(
-                TransactionType.entries,
+            ShibaCategoryTabs(
                 state.type,
                 viewModel::selectType,
-                labelRes = { it.labelRes },
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
+                modifier = Modifier.padding(start = 20.dp, top = 8.dp),
             )
             when {
                 !state.loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -163,28 +158,34 @@ fun CategoriesScreen(onBack: () -> Unit, viewModel: CategoriesViewModel = hiltVi
 
 @Composable
 private fun CategoryRow(category: CategoryEntity, onClick: () -> Unit, onDelete: () -> Unit) {
+    val colors = shibaCategoryColors()
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondary,
-            contentColor = MaterialTheme.colorScheme.onSecondary,
+            containerColor = colors.card,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ),
-        shape = MaterialTheme.shapes.medium,
+        shape = ShibaCategoryCardShape,
+        border = BorderStroke(1.dp, colors.outline),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            CategoryBadge(category.iconKey, category.colorHex)
+            CategoryBadge(category.toUi(), size = 48.dp)
             Column(Modifier.weight(1f)) {
-                Text(
-                    category.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        Modifier.size(7.dp)
+                            .background(Color(CategoryColors.argbOrFallback(category.colorHex)), CircleShape),
+                    )
+                    Text(category.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 if (category.isDefault) {
                     Text(stringResource(R.string.tv1_category_default), style = MaterialTheme.typography.bodySmall)
                 }
@@ -199,25 +200,6 @@ private fun CategoryRow(category: CategoryEntity, onClick: () -> Unit, onDelete:
                 }
             }
         }
-    }
-}
-
-/** Hình tròn mang màu của danh mục, biểu tượng trắng ở giữa. */
-@Composable
-private fun CategoryBadge(iconKey: String, colorHex: String, size: Dp = 40.dp) {
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(Color(CategoryColors.argbOrFallback(colorHex))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            CategoryIcons.of(iconKey),
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(size * 0.55f),
-        )
     }
 }
 

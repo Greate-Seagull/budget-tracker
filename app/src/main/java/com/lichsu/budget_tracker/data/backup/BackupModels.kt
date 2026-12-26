@@ -1,6 +1,8 @@
 package com.lichsu.budget_tracker.data.backup
 
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -48,6 +50,7 @@ data class BudgetBackup(
 )
 
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class RecurringRuleBackup(
     val id: Long,
     val type: TransactionType,
@@ -56,4 +59,5 @@ data class RecurringRuleBackup(
     val note: String,
     val dayOfMonth: Int,
     val lastGeneratedMonth: String?, // yyyy-MM, null = chưa tạo giao dịch lần nào
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val enabled: Boolean = true,
 )
