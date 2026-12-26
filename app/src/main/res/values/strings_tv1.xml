@@ -73,6 +73,16 @@
     <string name="tv1_theme_dark">Tối</string>
     <string name="tv1_theme_save_failed">Không lưu được lựa chọn giao diện. Hãy thử lại.</string>
 
+    <!-- Nhập nhanh bằng câu (F13) -->
+    <string name="tv1_quick_title">Nhập nhanh</string>
+    <string name="tv1_quick_hint">Ví dụ: phở 45k hôm qua</string>
+    <string name="tv1_quick_fill">Điền vào form</string>
+    <string name="tv1_quick_speak">Nói thay vì gõ</string>
+    <string name="tv1_quick_filled">Đã điền bên dưới. Xem lại rồi bấm Lưu.</string>
+    <string name="tv1_quick_no_category">Chưa đoán được danh mục, hãy chọn bên dưới.</string>
+    <string name="tv1_quick_no_amount">Chưa thấy số tiền. Thử viết: phở 45k, áo 1tr2.</string>
+    <string name="tv1_quick_no_speech">Máy này chưa có nhận giọng nói. Bạn gõ câu vào đây nhé.</string>
+
     <!-- Danh mục -->
     <string name="tv1_categories">Danh mục</string>
     <string name="tv1_categories_empty">Chưa có danh mục nào</string>

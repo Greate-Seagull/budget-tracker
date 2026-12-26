@@ -8,6 +8,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import com.lichsu.budget_tracker.data.local.entity.categories.CategoryEntity
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
+import com.lichsu.budget_tracker.domain.NotedCategory
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -54,4 +55,10 @@ interface CategoryDao {
 
     @Query("UPDATE recurring_rules SET categoryId = :toId WHERE categoryId = :fromId")
     suspend fun moveRecurringRules(fromId: Long, toId: Long): Int
+
+    // ---- TV1 (F13) ----
+
+    /** Ghi chú gần đây kèm danh mục người dùng đã chọn, để CategorySuggester học theo. */
+    @Query("SELECT note, categoryId FROM transactions WHERE note <> '' ORDER BY date DESC, id DESC LIMIT :limit")
+    suspend fun recentNotes(limit: Int): List<NotedCategory>
 }

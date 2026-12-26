@@ -58,6 +58,7 @@ Tạo project bằng mẫu **Empty Activity** (Compose) của Android Studio, d�
 | F10 | Giao diện sáng, tối, theo hệ thống | Mở rộng |
 | F11 | So sánh chi tiêu tháng này với tháng trước | Mở rộng |
 | F12 | Nhắc nhập chi tiêu mỗi ngày bằng thông báo | Mở rộng |
+| F13 | Nhập nhanh bằng một câu, gõ hoặc nói | Mở rộng |
 
 ### Tiêu chí nghiệm thu
 
@@ -115,6 +116,13 @@ Tạo project bằng mẫu **Empty Activity** (Compose) của Android Studio, d�
 - Quy tắc: loại, số tiền, danh mục, ghi chú, ngày trong tháng.
 - Khi mở app, tạo các giao dịch còn thiếu cho mọi tháng từ lần chạy trước đến tháng này. Chạy lặp lại nhiều lần không được tạo trùng (lưu `lastGeneratedMonth`).
 - Ngày 29 đến 31 rơi vào tháng ngắn hơn thì dùng ngày cuối tháng.
+
+**F13 Nhập nhanh bằng câu** (mở rộng)
+- Ô nhập ở đầu form thêm giao dịch. Ví dụ `phở 45k hôm qua` điền: Chi, 45.000 đ, Ăn uống, ngày hôm qua, ghi chú "Phở". Người dùng xem lại rồi mới bấm Lưu; app không tự lưu.
+- Số tiền: `45k`, `45 nghìn`, `1tr2`, `1,5 triệu`, `1 triệu rưỡi`, `1 triệu 200 nghìn`, `45.000đ`, hoặc số bằng chữ khi nói: `bốn mươi lăm nghìn`. Ngày: `hôm qua`, `3 ngày trước`, `thứ 2`, `chủ nhật tuần trước`, `12/11`, `ngày 12 tháng 11`.
+- Đoán danh mục từ tên danh mục, ghi chú của các giao dịch cũ và một bảng từ khóa. Không đủ chắc thì để người dùng chọn.
+- Phần nào không hiểu thì giữ nguyên ô đó trong form và báo ngay dưới ô nhập.
+- Nói thay cho gõ: dùng hộp thoại nhận giọng nói có sẵn của máy, app không xin quyền micro. Máy không có thì báo và vẫn gõ được.
 
 ---
 
@@ -238,6 +246,7 @@ Quy ước:
 | Hủy hộp thoại chọn tệp | Không làm gì, không báo lỗi |
 | Xoay màn hình, đổi giao diện sáng tối | Dữ liệu đang nhập trong form không mất |
 | Xóa toàn bộ dữ liệu | Hai bước xác nhận |
+| (Mở rộng F13) Câu không có số tiền, máy không có nhận giọng nói | Báo dưới ô nhập nhanh, form vẫn nhập tay bình thường |
 | (Mở rộng F12) Từ chối quyền thông báo trên Android 13 trở lên | Giải thích ngắn, tắt nhắc nhở, app vẫn dùng bình thường |
 
 ---
@@ -248,7 +257,7 @@ Quy ước:
 
 | | TV1: Danh mục, Cài đặt và dữ liệu | TV2: Giao dịch và Tổng quan | TV3: Hạn mức, Thống kê, Giao dịch lặp |
 | --- | --- | --- | --- |
-| Chức năng | F03, F07, F08, F10 | F01, F02, F04, F12 | F05, F06, F09, F11 |
+| Chức năng | F03, F07, F08, F10, F13 | F01, F02, F04, F12 | F05, F06, F09, F11 |
 | Màn hình | 6, 7 | 1, 2, 3 | 4, 5 |
 | DAO tự viết | `CategoryDao`, `BackupDao` | `TransactionDao` | `BudgetDao`, `StatsDao`, `RecurringDao` |
 | Logic riêng | Xóa danh mục thì chuyển giao dịch sang "Khác" và xóa hạn mức liên quan; CSV và JSON đọc ghi mọi bảng | Form và kiểm tra dữ liệu; lọc kết hợp; truy vấn danh mục cho form | `BudgetChecker` (hàm thuần), `RecurringProcessor`, `BudgetSummaryCard` |

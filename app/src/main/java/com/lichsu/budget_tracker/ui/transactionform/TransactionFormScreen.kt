@@ -43,6 +43,8 @@ import com.lichsu.budget_tracker.ui.components.dialogs.DatePickAction
 import com.lichsu.budget_tracker.ui.components.inputs.AmountField
 import com.lichsu.budget_tracker.ui.components.inputs.SegmentedSwitch
 import com.lichsu.budget_tracker.ui.components.text.NormalText
+import com.lichsu.budget_tracker.ui.quickentry.QuickEntrySection
+import com.lichsu.budget_tracker.ui.quickentry.fillFrom
 import com.lichsu.budget_tracker.ui.transactionform.components.CategoryPickerSheet
 import com.lichsu.budget_tracker.ui.transactionform.components.NoteInput
 import com.lichsu.budget_tracker.ui.util.toDisplayString
@@ -78,6 +80,7 @@ fun TransactionFormRoute(
         onNavigateBack = onNavigateBack,
         onSaved = viewModel::save,
         onDeleteConfirmed = viewModel::delete,
+        quickEntry = { if (!uiState.isEditing) QuickEntrySection(onFill = viewModel::fillFrom) }, // F13 (TV1)
     )
 }
 
@@ -122,6 +125,7 @@ fun TransactionFormScreen(
     onNavigateBack: () -> Unit = {},
     onSaved: () -> Unit = {},
     onDeleteConfirmed: () -> Unit = {},
+    quickEntry: @Composable () -> Unit = {},
 ) {
     BackHandler(onBack = onNavigateBack)
 
@@ -151,6 +155,7 @@ fun TransactionFormScreen(
             onCategoryChanged = onCategoryChanged,
             onDateChanged = onDateChanged,
             onNoteChanged = onNoteChanged,
+            quickEntry = quickEntry,
             modifier = Modifier.padding(innerPadding),
         )
     }
@@ -221,6 +226,7 @@ private fun TransactionFormContent(
     onCategoryChanged: (Long) -> Unit,
     onDateChanged: (LocalDate) -> Unit,
     onNoteChanged: (String) -> Unit,
+    quickEntry: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -231,6 +237,8 @@ private fun TransactionFormContent(
         verticalArrangement = Arrangement.spacedBy(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        quickEntry()
+
         SegmentedSwitch(
             options = TransactionType.entries,
             selected = uiState.type,
