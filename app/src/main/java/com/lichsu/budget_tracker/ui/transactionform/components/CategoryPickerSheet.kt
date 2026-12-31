@@ -40,7 +40,6 @@ import com.lichsu.budget_tracker.R
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
 import com.lichsu.budget_tracker.ui.categories.CategoryArtwork
 import com.lichsu.budget_tracker.ui.categories.CategoryColors
-import com.lichsu.budget_tracker.ui.categories.CategoryIcons
 import com.lichsu.budget_tracker.ui.categories.CategoryUi
 import com.lichsu.budget_tracker.ui.categories.ShibaCategoryCardShape
 import com.lichsu.budget_tracker.ui.categories.ShibaCategoryTabs
@@ -51,26 +50,33 @@ import com.lichsu.budget_tracker.ui.components.inputs.SearchBar
 /** Chỉ hiện ô tìm kiếm khi có nhiều hơn số này danh mục. */
 private const val SEARCH_THRESHOLD = 8
 
+/**
+ * Bấm tab Chi / Thu trong sheet chỉ đổi danh sách đang xem. [onTypeChanged] và [onSelected] chỉ được gọi, theo đúng
+ * thứ tự đó, khi người dùng chọn một danh mục; đóng sheet thì bên ngoài giữ nguyên loại và danh mục cũ.
+ */
 @Composable
 fun CategoryPickerSheet(
-    categories: List<CategoryUi>,
+    categoriesByType: Map<TransactionType, List<CategoryUi>>,
     type: TransactionType,
     selectedId: Long?,
     onTypeChanged: (TransactionType) -> Unit,
     onSelected: (Long) -> Unit,
     trigger: @Composable (open: () -> Unit) -> Unit,
 ) {
-    var query by rememberSaveable(type) { mutableStateOf("") }
+    var viewedType by rememberSaveable { mutableStateOf(type) }
+    var query by rememberSaveable(viewedType) { mutableStateOf("") }
+    val categories = categoriesByType[viewedType].orEmpty()
     val screenWidth = LocalConfiguration.current.screenWidthDp
     val columns = if (screenWidth >= 340 && LocalDensity.current.fontScale < 1.4f) 2 else 1
     val rows = remember(categories, query, columns) { categories.filterByName(query).chunked(columns) }
     val colors = shibaCategoryColors()
-    val selectedCategory = categories.firstOrNull { it.id == selectedId }
+    val selectedCategory = categoriesByType[type].orEmpty().firstOrNull { it.id == selectedId }
 
     AppBottomSheet(
         title = stringResource(R.string.category_picker_title),
         trigger = { open ->
             trigger {
+                viewedType = type
                 query = ""
                 open()
             }
@@ -95,7 +101,7 @@ fun CategoryPickerSheet(
         },
         lazyContent = { close, expand ->
             item(key = "category-type") {
-                ShibaCategoryTabs(type, onTypeChanged)
+                ShibaCategoryTabs(viewedType, onTypeChanged = { viewedType = it })
             }
             if (categories.size > SEARCH_THRESHOLD) {
                 item(key = "category-search") {
@@ -111,14 +117,19 @@ fun CategoryPickerSheet(
                         CategoryTile(
                             category = category,
                             selected = category.id == selectedId,
-                            onClick = { close { onSelected(category.id) } },
+                            onClick = {
+                                close {
+                                    if (category.type != type) onTypeChanged(category.type)
+                                    onSelected(category.id)
+                                }
+                            },
                             modifier = Modifier.weight(1f),
                         )
                     }
                     if (row.size < columns) Spacer(Modifier.weight(1f))
                 }
             }
-            if (type == TransactionType.INCOME && selectedCategory != null) {
+            if (selectedCategory != null) {
                 item(key = "category-selected-preview") { SelectedCategoryPreview(selectedCategory) }
             }
         },
@@ -176,9 +187,9 @@ private fun SelectedCategoryPreview(category: CategoryUi) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             CategoryArtwork(
-                iconKey = CategoryIcons.FALLBACK_KEY,
+                iconKey = category.iconKey,
                 type = category.type,
-                isDefault = false,
+                isDefault = category.isDefault,
                 modifier = Modifier.size(40.dp),
             )
             Column(Modifier.weight(1f)) {
