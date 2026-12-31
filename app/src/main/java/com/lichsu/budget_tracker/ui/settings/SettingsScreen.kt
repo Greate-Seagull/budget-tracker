@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lichsu.budget_tracker.R
-import com.lichsu.budget_tracker.data.backup.CsvExportResult
 import com.lichsu.budget_tracker.data.backup.ExportRange
 import com.lichsu.budget_tracker.data.settings.ThemeMode
 import com.lichsu.budget_tracker.ui.categories.shibaCategoryColors
@@ -88,14 +87,7 @@ fun SettingsScreen(
         val range = pendingExport
         pendingExport = null
         // uri == null: người dùng bấm quay lại trong hộp chọn tệp → không làm gì, không báo lỗi (SPEC §7).
-        if (uri == null || range == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val message = when (val result = viewModel.exportCsv(uri, range)) {
-                is CsvExportResult.Success -> resources.getString(R.string.tv1_export_done, result.count)
-                CsvExportResult.Failed -> resources.getString(R.string.tv1_export_failed)
-            }
-            onMessage(message)
-        }
+        if (uri != null && range != null) viewModel.exportCsv(uri, range)
     }
 
     fun startExport(range: ExportRange) {
