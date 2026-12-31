@@ -46,9 +46,18 @@ class SettingsViewModel @Inject constructor(
     /** Đếm trước khi mở hộp chọn tệp: không có gì để xuất thì báo luôn, khỏi tạo một tệp rỗng. */
     suspend fun countForExport(range: ExportRange): Int = csvExport.count(range)
 
-    suspend fun exportCsv(uri: Uri, range: ExportRange): CsvExportResult = csvExport.export(uri, range)
-
     // Các hàm dưới chạy trong viewModelScope: xoay màn hình giữa chừng không hủy việc đang ghi.
+
+    fun exportCsv(uri: Uri, range: ExportRange) {
+        viewModelScope.launch {
+            _messages.send(
+                when (val result = csvExport.export(uri, range)) {
+                    is CsvExportResult.Success -> SettingsMessage(R.string.tv1_export_done, result.count)
+                    CsvExportResult.Failed -> SettingsMessage(R.string.tv1_export_failed)
+                },
+            )
+        }
+    }
 
     fun backup(uri: Uri) {
         viewModelScope.launch {
