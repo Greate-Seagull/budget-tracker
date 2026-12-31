@@ -308,7 +308,7 @@ private fun CategoryField(
 ) {
     val selected = uiState.selectedCategory
     CategoryPickerSheet(
-        categories = uiState.categories,
+        categoriesByType = uiState.categoriesByType,
         type = uiState.type,
         selectedId = uiState.selectedCategoryId,
         onTypeChanged = onTypeChanged,

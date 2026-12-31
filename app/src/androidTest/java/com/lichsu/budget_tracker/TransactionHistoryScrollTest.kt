@@ -1,19 +1,25 @@
 package com.lichsu.budget_tracker
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
 import com.lichsu.budget_tracker.ui.categories.CategoryUi
@@ -26,6 +32,7 @@ import com.lichsu.budget_tracker.ui.transactions.overview
 import com.lichsu.budget_tracker.ui.transactions.toListItems
 import com.lichsu.budget_tracker.util.formatAmount
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.text.NumberFormat
@@ -33,6 +40,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.abs
 
 class TransactionHistoryScrollTest {
     @get:Rule val compose = createComposeRule()
@@ -160,5 +168,74 @@ class TransactionHistoryScrollTest {
             compose.runOnIdle { assertEquals(TransactionFilter(), filter) }
             compose.onNodeWithContentDescription(context.getString(R.string.shiba_back)).performClick()
         }
+    }
+
+    @Test fun newestTransactionIsNotCoveredByTheAddButton() {
+        val newest = YearMonth.of(2026, 6)
+        compose.setContent {
+            MaterialTheme { HistoryScreen(monthlyTransactions(newest.minusMonths(11), 12), newest) {} }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNodeWithText(context.getString(R.string.shiba_view_transactions)).performClick()
+
+        val row = compose.onNodeWithText("Transaction $newest").assertIsDisplayed().getBoundsInRoot()
+        val addButton = compose.onNodeWithContentDescription(context.getString(R.string.form_title_new)).getBoundsInRoot()
+        assertTrue("Dòng cuối (đáy ${row.bottom}) nằm dưới nút + (đỉnh ${addButton.top})", row.bottom <= addButton.top)
+    }
+
+    @Test fun draggingSelectsTheMonthNearestTheMiddleOfTheScreen() {
+        val start = YearMonth.of(2020, 8)
+        var selected by mutableStateOf(start)
+        val transactions = monthlyTransactions(start.minusMonths(24), 49)
+        compose.setContent {
+            MaterialTheme { HistoryScreen(transactions, selected) { selected = it } }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNodeWithText(context.getString(R.string.shiba_view_transactions)).performClick()
+
+        compose.onNodeWithText("Transaction $start").performTouchInput {
+            swipe(center, center.copy(y = center.y + 600f), durationMillis = 1_500)
+        }
+        compose.waitForIdle()
+
+        val middle = compose.onRoot().getBoundsInRoot().let { (it.top + it.bottom) / 2 }
+        val distances = transactions.map { YearMonth.from(it.date) }.mapNotNull { month ->
+            val node = compose.onAllNodesWithText("Transaction $month").fetchSemanticsNodes().singleOrNull()
+            node?.let { month to compose.onNodeWithText("Transaction $month").getBoundsInRoot() }
+        }.associate { (month, bounds) -> month to abs(((bounds.top + bounds.bottom) / 2 - middle).value) }
+        // Đo theo dòng chữ, còn app đo theo tâm thẻ ngày: hai điểm lệch nhau chưa tới nửa thẻ.
+        assertTrue(
+            "Đang chọn $selected, khoảng cách tới giữa màn hình (dp): $distances",
+            distances.getValue(selected) <= distances.values.min() + 60,
+        )
+    }
+
+    @Composable
+    private fun HistoryScreen(transactions: List<TransactionUi>, selected: YearMonth, onMonthSelected: (YearMonth) -> Unit) {
+        TransactionsScreen(
+            uiState = TransactionsUiState(selected, LocalDate.now(), items = remember { transactions.toListItems() }, isLoading = false),
+            filter = TransactionFilter(),
+            query = "",
+            onFilterApplied = {},
+            onQueryChange = {},
+            onMonthSelected = onMonthSelected,
+            onAddTransaction = {},
+            onModifyTransaction = {},
+        )
+    }
+
+    /** Mỗi tháng một giao dịch, bắt đầu từ [first]. */
+    private fun monthlyTransactions(first: YearMonth, count: Int): List<TransactionUi> = (0L until count).map { offset ->
+        val month = first.plusMonths(offset)
+        TransactionUi(
+            id = offset + 1,
+            type = TransactionType.EXPENSE,
+            date = month.atDay(15),
+            category = CategoryUi(1L, "Transaction $month"),
+            amount = 100_000,
+            signedAmount = -100_000,
+            searchNote = "",
+            searchCategory = "",
+        )
     }
 }

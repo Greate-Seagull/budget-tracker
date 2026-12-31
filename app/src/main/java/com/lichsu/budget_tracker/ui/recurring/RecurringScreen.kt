@@ -251,8 +251,8 @@ private fun RecurringDialog(
 
     val scope = rememberCoroutineScope()
     val type = TransactionType.valueOf(typeName)
-    val options = remember(categories, type) {
-        categories.filter { it.type == type }.sortedBy { it.isDefault }.map(CategoryEntity::toUi)
+    val categoriesByType = remember(categories) {
+        categories.sortedBy { it.isDefault }.groupBy({ it.type }, CategoryEntity::toUi)
     }
     fun changeType(value: TransactionType) {
         if (!saving && value != type) {
@@ -260,7 +260,7 @@ private fun RecurringDialog(
             categoryId = null
         }
     }
-    val selected = options.find { it.id == categoryId }
+    val selected = categoriesByType[type].orEmpty().find { it.id == categoryId }
     val amount = (AmountValidator.validate(amountText) as? AmountResult.Valid)?.value
     val day = dayText.toIntOrNull()?.takeIf { it in 1..31 }
     val invalidAmount = amountText.isNotEmpty() && amount == null
@@ -278,7 +278,7 @@ private fun RecurringDialog(
             ) {
                 SegmentedSwitch(TransactionType.entries, type, ::changeType, labelRes = { it.labelRes })
                 CategoryPickerSheet(
-                    categories = options,
+                    categoriesByType = categoriesByType,
                     type = type,
                     selectedId = categoryId,
                     onTypeChanged = ::changeType,

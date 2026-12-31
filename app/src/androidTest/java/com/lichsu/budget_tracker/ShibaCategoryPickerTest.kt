@@ -40,7 +40,7 @@ class ShibaCategoryPickerTest {
             var selected by remember { mutableStateOf<Long?>(food.id) }
             MaterialTheme {
                 CategoryPickerSheet(
-                    categories = if (type == TransactionType.EXPENSE) listOf(food) else listOf(salary),
+                    categoriesByType = mapOf(TransactionType.EXPENSE to listOf(food), TransactionType.INCOME to listOf(salary)),
                     type = type,
                     selectedId = selected,
                     onTypeChanged = { type = it; selected = null },
@@ -50,9 +50,9 @@ class ShibaCategoryPickerTest {
         }
 
         compose.onNodeWithText("Mở bộ chọn").performClick()
-        compose.onNodeWithText(food.name).assertIsSelected()
+        compose.onNode(hasText(food.name) and hasClickAction()).assertIsSelected()
         compose.onNodeWithText(incomeLabel).performClick()
-        compose.onNodeWithText(food.name).assertDoesNotExist()
+        compose.onNode(hasText(food.name) and hasClickAction()).assertDoesNotExist()
         compose.onNodeWithText(salary.name).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Mở bộ chọn").performClick()

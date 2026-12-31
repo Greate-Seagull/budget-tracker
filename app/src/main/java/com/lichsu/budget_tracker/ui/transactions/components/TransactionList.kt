@@ -2,6 +2,7 @@ package com.lichsu.budget_tracker.ui.transactions.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,6 +26,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.roundToInt
 
+/** Khoảng trống ở đáy danh sách cho nút + nổi (nút 56.dp, lề 16.dp, thêm 16.dp cho thoáng). */
+private val AddButtonClearance = 88.dp
+
 @Composable
 fun TransactionList(
     items: List<TransactionListItem>,
@@ -38,15 +42,18 @@ fun TransactionList(
     val numberFormat = rememberNumberFormat()
     val monthIndex = remember(items, selectedMonth) { items.indexOfMonthLabel(selectedMonth) }
 
-    // Tâm màn hình, quy về toạ độ của list
     val screenHeightPx = LocalWindowInfo.current.containerSize.height
     var listTopInWindow by remember { mutableIntStateOf(0) }
-    val screenCenterInList = screenHeightPx / 2 - listTopInWindow
 
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val monthLabelHeight = with(LocalDensity.current) { MonthLabelDefaults.Height.roundToPx() }
-        // reverseLayout anchors items at the bottom. Leave room below the month header for its days.
-        val monthOffset = -(constraints.maxHeight - monthLabelHeight).coerceAtLeast(0)
+        val density = LocalDensity.current
+        val monthLabelHeight = with(density) { MonthLabelDefaults.Height.roundToPx() }
+        // reverseLayout: offset của item tính từ đáy lên, gốc nằm ngay trên khoảng trống dành cho nút +.
+        val contentHeight = constraints.maxHeight - with(density) { AddButtonClearance.roundToPx() }
+        // Nhãn tháng nằm ở đầu danh sách, các ngày của tháng hiện bên dưới.
+        val monthOffset = -(contentHeight - monthLabelHeight).coerceAtLeast(0)
+        // Tâm màn hình, quy về cùng hệ toạ độ với offset của item.
+        val screenCenterInList = contentHeight - (screenHeightPx / 2 - listTopInWindow)
         val listState = rememberLazyListState(
             initialFirstVisibleItemIndex = monthIndex.coerceAtLeast(0),
             initialFirstVisibleItemScrollOffset = if (monthIndex >= 0) monthOffset else 0,
@@ -65,6 +72,7 @@ fun TransactionList(
             state = listState,
             modifier = Modifier.fillMaxSize()
                 .onGloballyPositioned { listTopInWindow = it.positionInWindow().y.roundToInt() },
+            contentPadding = PaddingValues(bottom = AddButtonClearance),
             reverseLayout = true,
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
