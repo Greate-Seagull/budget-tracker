@@ -8,6 +8,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +31,10 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lichsu.budget_tracker.data.local.dao.CategoryTotal
 import com.lichsu.budget_tracker.data.local.entity.transactions.TransactionType
@@ -37,6 +43,7 @@ import com.lichsu.budget_tracker.ui.navigation.FloatingBottomBar
 import com.lichsu.budget_tracker.ui.navigation.MainTabPager
 import com.lichsu.budget_tracker.ui.navigation.animateToTab
 import com.lichsu.budget_tracker.ui.stats.CategoryPieChart
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -200,5 +207,47 @@ class TabSwipeTest {
         content.performTouchInput { up() }
         compose.runOnIdle { assertEquals(2, pager.settledPage) }
         assertIndicatorFollowsPager()
+    }
+
+    // Tab bị bỏ đi rồi dựng lại giữa lúc trượt làm khựng khung hình, nên đi xa rồi quay về vẫn chỉ dựng mỗi tab một lần.
+    @Test fun everyTabIsBuiltOnlyOnceWhenJumpingBetweenFarTabs() {
+        val builds = IntArray(Destination.entries.size)
+        lateinit var pager: PagerState
+        lateinit var scope: CoroutineScope
+        compose.setContent {
+            pager = rememberPagerState { builds.size }
+            scope = rememberCoroutineScope()
+            MainTabPager(pager) { page ->
+                LaunchedEffect(Unit) { builds[page]++ }
+                Text("Page $page", Modifier.fillMaxSize())
+            }
+        }
+        listOf(builds.lastIndex, 0).forEach { target ->
+            compose.runOnIdle { scope.launch { pager.animateToTab(target) } }
+            compose.runOnIdle { assertEquals(target, pager.settledPage) }
+        }
+        compose.runOnIdle { assertEquals(builds.map { 1 }, builds.toList()) }
+    }
+
+    // Navigation giữ màn ở STARTED tới khi hiệu ứng quay lại chạy xong; dựng cả 4 tab trước lúc đó sẽ làm khựng hiệu ứng.
+    @Test fun otherTabsAreBuiltOnlyAfterTheScreenTransitionEnds() {
+        val screen = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        val builds = IntArray(Destination.entries.size)
+        compose.runOnUiThread { screen.lifecycle.currentState = Lifecycle.State.STARTED }
+        compose.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides screen) {
+                MainTabPager(rememberPagerState { builds.size }) { page ->
+                    LaunchedEffect(Unit) { builds[page]++ }
+                    Text("Page $page", Modifier.fillMaxSize())
+                }
+            }
+        }
+        compose.runOnIdle {
+            assertEquals(listOf(1, 0, 0, 0), builds.toList())
+            screen.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+        compose.runOnIdle { assertEquals(listOf(1, 1, 1, 1), builds.toList()) }
     }
 }
