@@ -53,10 +53,13 @@ class DailyExpenseReminder @Inject constructor(
 
     suspend fun restoreSchedule(replaceExisting: Boolean = false) = lock.withLock {
         val current = settingsWithPermission()
-        if (!current.enabled || replaceExisting || pendingAlarm() == null) {
+        if (!current.enabled || replaceExisting || pendingAlarm(canScheduleExact()) == null) {
             applySchedule(current)
         }
     }
+
+    fun canScheduleExact(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
 
     internal suspend fun onAlarm(triggerAt: Instant) = lock.withLock {
         var current = settingsWithPermission()
@@ -85,26 +88,47 @@ class DailyExpenseReminder @Inject constructor(
 
     private fun applySchedule(settings: DailyReminderSettings) {
         if (!settings.enabled) {
-            pendingAlarm()?.let {
-                alarms.cancel(it)
-                it.cancel()
-            }
+            cancelAlarm(exact = true)
+            cancelAlarm(exact = false)
             notifications.cancel(NOTIFICATION_ID)
             return
         }
-        val trigger = settings.nextReminder(ZonedDateTime.now()).toEpochMilli()
-        val intent = reminderIntent().putExtra(EXTRA_TRIGGER_AT, trigger)
-        val pending = requireNotNull(PendingIntent.getBroadcast(context, ALARM_REQUEST, intent, UPDATE_IMMUTABLE))
         // Tính lại theo giờ địa phương mỗi ngày, kể cả khi ngày dài hoặc ngắn hơn 24 giờ.
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+        val trigger = settings.nextReminder(ZonedDateTime.now()).toEpochMilli()
+        if (canScheduleExact()) {
+            try {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, alarmAt(trigger, exact = true))
+                cancelAlarm(exact = false)
+                return
+            } catch (_: SecurityException) {
+                // Quyền có thể bị thu hồi giữa lúc kiểm tra và lúc đặt lịch.
+            }
+        }
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, alarmAt(trigger, exact = false))
+        cancelAlarm(exact = true)
     }
 
     private fun reminderIntent() =
         Intent(context, DailyExpenseReminderReceiver::class.java).setAction(ACTION_NOTIFY)
 
-    private fun pendingAlarm(): PendingIntent? = PendingIntent.getBroadcast(
-        context, ALARM_REQUEST, reminderIntent(), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+    private fun alarmRequest(exact: Boolean) = if (exact) EXACT_ALARM_REQUEST else ALARM_REQUEST
+
+    private fun alarmAt(trigger: Long, exact: Boolean): PendingIntent = requireNotNull(
+        PendingIntent.getBroadcast(
+            context, alarmRequest(exact), reminderIntent().putExtra(EXTRA_TRIGGER_AT, trigger), UPDATE_IMMUTABLE,
+        ),
     )
+
+    private fun pendingAlarm(exact: Boolean): PendingIntent? = PendingIntent.getBroadcast(
+        context, alarmRequest(exact), reminderIntent(), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    private fun cancelAlarm(exact: Boolean) {
+        pendingAlarm(exact)?.let {
+            alarms.cancel(it)
+            it.cancel()
+        }
+    }
 
     @SuppressLint("MissingPermission") // canNotify kiểm tra cả quyền API 33+ và cài đặt thông báo của Android.
     private fun showNotification() {
@@ -138,6 +162,7 @@ class DailyExpenseReminder @Inject constructor(
         const val NOTIFICATION_ID = 12
         private const val ALARM_REQUEST = 120
         private const val OPEN_REQUEST = 121
+        private const val EXACT_ALARM_REQUEST = 122
         private const val UPDATE_IMMUTABLE = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     }
 }
