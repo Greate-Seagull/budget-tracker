@@ -36,7 +36,7 @@ object CsvExporter {
     private const val LINE_END = "\r\n"
 
     // Excel chỉ đoán đúng UTF-8 khi tệp mở đầu bằng BOM; thiếu BOM thì "Ăn uống" hiện thành "Ä‚n uá»‘ng".
-    private const val BOM = '﻿'
+    private const val BOM = '\uFEFF'
 
     /** Bọc ô trong "…" nếu có dấu phẩy, ngoặc kép hoặc xuống dòng; ngoặc kép bên trong nhân đôi. */
     fun escape(field: String): String {

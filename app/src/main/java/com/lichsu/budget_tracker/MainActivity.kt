@@ -1,6 +1,7 @@
 package com.lichsu.budget_tracker
 
 import android.graphics.Color
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewTreeObserver
@@ -14,6 +15,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.lichsu.budget_tracker.data.reminders.DailyExpenseReminder
 import com.lichsu.budget_tracker.data.repository.BudgetAlertPreferences
 import com.lichsu.budget_tracker.data.repository.BudgetAlertSettings
 import com.lichsu.budget_tracker.domain.RecurringProcessor
@@ -22,6 +24,9 @@ import com.lichsu.budget_tracker.ui.settings.ThemeViewModel
 import com.lichsu.budget_tracker.ui.theme.BudgetTrackerTheme
 import dagger.hilt.android.AndroidEntryPoint
 import jakarta.inject.Inject
+import java.io.IOException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import kotlin.coroutines.cancellation.CancellationException
@@ -30,11 +35,15 @@ import kotlin.coroutines.cancellation.CancellationException
 class MainActivity : ComponentActivity() {
     @Inject lateinit var recurringProcessor: RecurringProcessor
     @Inject lateinit var alerts: BudgetAlertPreferences
+    @Inject lateinit var dailyReminder: DailyExpenseReminder
     private val themeViewModel: ThemeViewModel by viewModels()
+    private val reminderClicks = Channel<Unit>(Channel.CONFLATED)
+    private val openReminderForm = reminderClicks.receiveAsFlow()
     private var contentReady = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) acceptReminderIntent(intent)
         enableEdgeToEdge()
         setContent {
             val themeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
@@ -49,11 +58,36 @@ class MainActivity : ComponentActivity() {
                     onDispose { }
                 }
                 BudgetTrackerTheme(darkTheme = darkTheme) {
-                    AppNavHost(themeMode = mode, budgetAlerts = budgetAlerts, onToggleBudgetAlert = alerts::toggle)
+                    AppNavHost(
+                        themeMode = mode,
+                        budgetAlerts = budgetAlerts,
+                        onToggleBudgetAlert = alerts::toggle,
+                        openReminderForm = openReminderForm,
+                    )
                 }
             }
         }
         keepSplashUntilContentReady()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        acceptReminderIntent(intent)
+    }
+
+    private fun acceptReminderIntent(intent: Intent) {
+        if (intent.action == DailyExpenseReminder.ACTION_OPEN_FORM) reminderClicks.trySend(Unit)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch {
+            try {
+                dailyReminder.restoreSchedule()
+            } catch (exception: IOException) {
+                Timber.w(exception, "Could not restore the daily reminder")
+            }
+        }
     }
 
     /**
