@@ -255,7 +255,7 @@ private fun RecurringDialog(
         categories.sortedBy { it.isDefault }.groupBy({ it.type }, CategoryEntity::toUi)
     }
     fun changeType(value: TransactionType) {
-        if (!saving && value != type) {
+        if (!saving && value.name != typeName) {
             typeName = value.name
             categoryId = null
         }
