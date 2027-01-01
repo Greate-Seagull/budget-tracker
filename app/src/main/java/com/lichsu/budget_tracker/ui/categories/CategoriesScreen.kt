@@ -49,6 +49,7 @@ import com.lichsu.budget_tracker.R
 import com.lichsu.budget_tracker.data.local.DEFAULT_CATEGORY_NAME
 import com.lichsu.budget_tracker.data.local.entity.categories.CategoryEntity
 import com.lichsu.budget_tracker.ui.components.buttons.PrimaryButton
+import com.lichsu.budget_tracker.ui.navigation.rememberScreenEntered
 import com.lichsu.budget_tracker.ui.settings.SubScreenScaffold
 import kotlinx.coroutines.launch
 
@@ -59,6 +60,7 @@ private const val NEW_CATEGORY = 0L
 @Composable
 fun CategoriesScreen(onBack: () -> Unit, viewModel: CategoriesViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val entered = rememberScreenEntered()
     // rememberSaveable lưu vào Bundle: xoay màn hình khi hộp thoại đang mở thì hộp thoại vẫn mở (SPEC §7).
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -94,6 +96,8 @@ fun CategoriesScreen(onBack: () -> Unit, viewModel: CategoriesViewModel = hiltVi
                 modifier = Modifier.padding(start = 20.dp, top = 8.dp),
             )
             when {
+                // Dựng cả danh sách kèm ảnh giữa lúc màn đang trượt vào sẽ làm khựng, nên chờ trượt xong.
+                !entered -> Unit
                 !state.loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }

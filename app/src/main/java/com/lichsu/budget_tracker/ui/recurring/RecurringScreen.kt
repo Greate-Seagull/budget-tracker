@@ -1,5 +1,6 @@
 package com.lichsu.budget_tracker.ui.recurring
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -82,7 +83,9 @@ fun RecurringScreen(onBack: () -> Unit, viewModel: RecurringViewModel = hiltView
         state.rules.asSequence().filter { it.enabled }.map { it to nextOccurrence(it, today) }.minByOrNull { it.second }
     }
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp),
+        // Lúc chuyển cảnh, màn này trượt đè lên Cài đặt; không có nền riêng thì chữ hai màn lộ xuyên qua nhau.
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding().padding(horizontal = 20.dp),
     ) {
         LazyColumn(
             modifier = Modifier.weight(1f),
