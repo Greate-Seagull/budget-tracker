@@ -2,8 +2,10 @@ package com.lichsu.budget_tracker.ui.settings
 
 import android.Manifest
 import android.app.TimePickerDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,6 +34,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lichsu.budget_tracker.R
 import java.time.LocalTime
@@ -48,6 +53,10 @@ internal fun DailyReminderDialog(
     val saving by viewModel.saving.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     var pickingTime by rememberSaveable { mutableStateOf(false) }
+    var exactAlarmAllowed by remember { mutableStateOf(viewModel.canScheduleExact()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        exactAlarmAllowed = viewModel.canScheduleExact()
+    }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) viewModel.setEnabled(true) else viewModel.permissionDenied()
     }
@@ -110,9 +119,25 @@ internal fun DailyReminderDialog(
                     }
                 }
                 Text(
-                    stringResource(R.string.daily_reminder_timing_hint),
+                    stringResource(
+                        if (exactAlarmAllowed) R.string.daily_reminder_exact_hint else R.string.daily_reminder_timing_hint,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                 )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !exactAlarmAllowed) {
+                    TextButton(onClick = {
+                        try {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    Uri.fromParts("package", context.packageName, null),
+                                ),
+                            )
+                        } catch (_: ActivityNotFoundException) {
+                            context.startActivity(Intent(Settings.ACTION_SETTINGS))
+                        }
+                    }) { Text(stringResource(R.string.daily_reminder_allow_exact)) }
+                }
                 error?.let { message ->
                     Text(stringResource(message), color = MaterialTheme.colorScheme.error)
                     if (message == R.string.daily_reminder_permission_denied) {

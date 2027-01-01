@@ -6,7 +6,9 @@
     <string name="daily_reminder_enable">Bật nhắc hằng ngày</string>
     <string name="daily_reminder_choose_time">Chọn giờ nhắc</string>
     <string name="daily_reminder_time">Giờ nhắc %1$s</string>
-    <string name="daily_reminder_timing_hint">Android có thể gửi thông báo muộn hơn giờ nhắc.</string>
+    <string name="daily_reminder_exact_hint">Đã cho phép nhắc đúng giờ đã chọn.</string>
+    <string name="daily_reminder_timing_hint">Cho phép nhắc đúng giờ trong cài đặt Android. Khi quyền này tắt, thông báo có thể đến muộn.</string>
+    <string name="daily_reminder_allow_exact">Cho phép nhắc đúng giờ</string>
     <string name="daily_reminder_permission_denied">Nhắc nhở đang tắt. Hãy cho phép thông báo của Budget Tracker để bật lại.</string>
     <string name="daily_reminder_save_failed">Không lưu được cài đặt nhắc nhở. Hãy thử lại.</string>
     <string name="daily_reminder_open_settings">Mở cài đặt thông báo</string>

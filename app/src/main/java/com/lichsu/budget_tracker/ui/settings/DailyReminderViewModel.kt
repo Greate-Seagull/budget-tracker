@@ -20,6 +20,8 @@ class DailyReminderViewModel @Inject constructor(private val reminder: DailyExpe
     private val _error = MutableStateFlow<Int?>(null)
     val error = _error.asStateFlow()
 
+    fun canScheduleExact() = reminder.canScheduleExact()
+
     fun clearError() {
         _error.value = null
     }
