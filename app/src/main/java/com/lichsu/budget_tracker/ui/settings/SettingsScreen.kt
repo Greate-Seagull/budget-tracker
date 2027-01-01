@@ -76,6 +76,7 @@ fun SettingsScreen(
     val resources by rememberUpdatedState(LocalResources.current)
     val scope = rememberCoroutineScope()
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
+    var showReminderDialog by rememberSaveable { mutableStateOf(false) }
     var showExportDialog by rememberSaveable { mutableStateOf(false) }
     // Khoảng đã chọn, chờ hộp chọn tệp trả về. Dùng rememberSaveable vì khi hộp chọn tệp (một Activity khác)
     // đang mở, hệ thống có thể hủy Activity của app; lúc quay lại vẫn phải biết người dùng chọn tháng nào.
@@ -145,6 +146,10 @@ fun SettingsScreen(
         )
     }
 
+    if (tabActive && showReminderDialog) {
+        DailyReminderDialog(onDismiss = { showReminderDialog = false })
+    }
+
     // Nạp dữ liệu mẫu và xóa toàn bộ dữ liệu: đều thay hết dữ liệu hiện tại nên phải hỏi trước.
     var showSampleDialog by rememberSaveable { mutableStateOf(false) }
     if (tabActive && showSampleDialog) {
@@ -176,6 +181,10 @@ fun SettingsScreen(
             SettingsEntry(
                 R.string.tv1_settings_recurring, R.string.tv1_settings_recurring_detail,
                 artwork = R.drawable.shiba_settings_recurring, onClick = onOpenRecurring,
+            ),
+            SettingsEntry(
+                R.string.daily_reminder_title, R.string.daily_reminder_description,
+                artwork = R.drawable.shiba_bell, onClick = { showReminderDialog = true },
             ),
         ),
         R.string.tv1_settings_group_data to listOf(

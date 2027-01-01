@@ -55,6 +55,7 @@ import com.lichsu.budget_tracker.ui.settings.SettingsScreen
 import com.lichsu.budget_tracker.ui.stats.StatsScreen
 import com.lichsu.budget_tracker.ui.transactionform.TransactionFormRoute
 import com.lichsu.budget_tracker.ui.transactions.TransactionsRoute
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -72,6 +73,7 @@ fun AppNavHost(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     budgetAlerts: BudgetAlertSettings,
     onToggleBudgetAlert: suspend (BudgetAlertLevel) -> Unit,
+    openReminderForm: Flow<Unit>,
     // The pager replaces the old four-route graph. Its saved back stack has its own key.
     navController: NavHostController = key("main-tab-pager-navigation") { rememberNavController() },
 ) {
@@ -97,6 +99,14 @@ fun AppNavHost(
 
     LaunchedEffect(pager, focusManager) {
         snapshotFlow { pager.settledPage }.drop(1).collect { focusManager.clearFocus() }
+    }
+
+    LaunchedEffect(navController, openReminderForm) {
+        openReminderForm.collect {
+            if (navController.currentDestination?.hasRoute(TransactionForm::class) != true) {
+                navController.navigate(TransactionForm())
+            }
+        }
     }
 
     fun selectTab(tab: Destination) {

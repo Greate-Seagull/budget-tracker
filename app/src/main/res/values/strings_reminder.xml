@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_reminder_title">Nhắc nhập chi tiêu</string>
+    <string name="daily_reminder_description">Thông báo vào giờ bạn chọn mỗi ngày</string>
+    <string name="daily_reminder_notification">Bạn có khoản chi nào hôm nay? Chạm để ghi lại.</string>
+    <string name="daily_reminder_enable">Bật nhắc hằng ngày</string>
+    <string name="daily_reminder_choose_time">Chọn giờ nhắc</string>
+    <string name="daily_reminder_time">Giờ nhắc %1$s</string>
+    <string name="daily_reminder_timing_hint">Android có thể gửi thông báo muộn hơn giờ nhắc.</string>
+    <string name="daily_reminder_permission_denied">Nhắc nhở đang tắt. Hãy cho phép thông báo của Budget Tracker để bật lại.</string>
+    <string name="daily_reminder_save_failed">Không lưu được cài đặt nhắc nhở. Hãy thử lại.</string>
+    <string name="daily_reminder_open_settings">Mở cài đặt thông báo</string>
+    <string name="daily_reminder_close">Đóng</string>
+</resources>
